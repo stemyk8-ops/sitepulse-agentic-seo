@@ -3,7 +3,7 @@
 import { App } from "./js/app.js";
 
 export class AssistantMount {
-  static GREETING = "Hi! I am the SitePulse AI agent network (sitepulse_seo). I can inspect your active audit report, switch demo samples, rewrite SEO titles and descriptions, generate llms.txt / JSON-LD / robots.txt, and export a Markdown report with your confirmation.";
+  static GREETING = "Hi! I am the MoonLens SEO (小月亮 SEO 体检) agent network (sitepulse_seo). I can inspect your active audit report, switch demo samples, rewrite SEO titles and descriptions, generate llms.txt / JSON-LD / robots.txt, and export a Markdown report with your confirmation.";
 
   static DIALOGS = {
     export_markdown_report: {

@@ -1,4 +1,4 @@
-# SitePulse AI robots.txt
+# MoonLens SEO (小月亮 SEO 体检) robots.txt
 User-agent: *
 Allow: /
 

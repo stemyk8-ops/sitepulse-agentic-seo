@@ -3,22 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>SitePulse AI · SEO, AI GEO & Agentic Web Diagnostics</title>
-  <meta name="description" content="Audit any website for technical SEO, AI GEO crawler readiness (robots.txt, sitemap.xml, llms.txt), JSON-LD structured data, and Worldwide Agentic Web conformance with copy-ready fixes and an embedded multi-agent runtime.">
+  <title>小月亮 SEO 体检 · MoonLens SEO — Free Website SEO &amp; AI GEO Audit</title>
+  <meta name="description" content="小月亮 SEO 体检 (MoonLens SEO): Free deterministic website SEO, AI GEO crawler readiness (robots.txt, sitemap.xml, llms.txt), JSON-LD structured data, and Open Agentic Web conformance auditor.">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="agent-manifest" href="./agent-manifest.json">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SitePulse AI · SEO, AI GEO & Agentic Web Diagnostics">
-  <meta property="og:description" content="Deterministic local 4-dimension SEO & GEO auditor with one-click fix packs and official Agentic Web runtime.">
+  <meta property="og:title" content="MoonLens SEO · 小月亮 SEO 体检">
+  <meta property="og:description" content="Free Website SEO &amp; AI GEO Audit with Beginner Mode, one-click AI fix prompts, and an official Open Agentic Web runtime.">
   <link rel="stylesheet" href="./styles.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "SitePulse AI",
+    "name": "MoonLens SEO (小月亮 SEO 体检)",
+    "url": "https://seo.xylzy.top/",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Web Browser",
-    "description": "Independent website SEO, AI GEO, structured data, and Agentic Web conformance auditor conforming to Worldwide Agentic Web MVP Profile 0.3."
+    "description": "Free website SEO, AI GEO, structured data, and Agentic Web conformance auditor conforming to Worldwide Agentic Web MVP Profile 0.3."
   }
   </script>
   <script type="module" src="./js/app.js"></script>
@@ -27,9 +28,37 @@
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="#audit-section">
-        <img src="./favicon.svg" alt="SitePulse AI logo" width="28" height="28">
-        <span data-i18n="brand">SitePulse AI</span>
+      <a class="brand" href="#audit-section" aria-label="MoonLens SEO home">
+        <svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="ml-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0b1d45"/>
+              <stop offset="100%" stop-color="#173a7a"/>
+            </linearGradient>
+            <linearGradient id="ml-moon" x1="18" y1="12" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="55%" stop-color="#fde68a"/>
+              <stop offset="100%" stop-color="#93c5fd"/>
+            </linearGradient>
+            <filter id="ml-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="2" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <rect width="64" height="64" rx="15" fill="url(#ml-bg)"/>
+          <circle cx="30" cy="30" r="19" stroke="#60a5fa" stroke-width="2.4" stroke-opacity="0.72"/>
+          <path d="M44 44l9 9" stroke="#93c5fd" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M35.5 19.2A12.2 12.2 0 1 0 38.6 38.6a9.6 9.6 0 1 1-3.1-19.4Z" fill="url(#ml-moon)" filter="url(#ml-glow)"/>
+          <circle cx="39" cy="21" r="1.7" fill="#fef9c3"/>
+          <circle cx="43.5" cy="25.5" r="1" fill="#e0f2fe" fill-opacity="0.9"/>
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name" data-i18n="brand">小月亮 SEO 体检</span>
+          <span class="brand-sub" data-i18n="brandSub">小月亮百宝箱 · 免费网站 SEO &amp; AI 收录诊断</span>
+        </span>
       </a>
       <nav class="topnav" aria-label="Primary navigation">
         <a href="#audit-section" data-i18n="navAudit">体检工作台</a>
@@ -51,8 +80,8 @@
 
   <main class="container main-content">
     <section id="audit-section" class="workspace-header">
-      <h1 data-i18n="heroTitle">独立站 SEO、GEO 与 Agentic Web 智能体检</h1>
-      <p class="lead-copy" data-i18n="heroLead">本地确定性规则秒级打分，自动生成可复制的 Meta、JSON-LD、robots.txt 与 llms.txt，并内置官方规范多 Agent 对话。</p>
+      <h1 data-i18n="heroTitle">小月亮 SEO 体检</h1>
+      <p class="lead-copy" data-i18n="heroLead">小月亮百宝箱 · 免费网站 SEO &amp; AI 收录诊断。本地确定性规则秒级打分，自动生成可复制的 Meta、JSON-LD、robots.txt、llms.txt 与 AI 编程助手修复提示词。</p>
       <div id="beginner-banner" class="beginner-banner">
         <strong data-i18n="beginnerBannerTitle">大白话体检模式已开启</strong>
         <span data-i18n="beginnerBannerDesc">已自动把所有专业术语翻译成生活比喻，告诉你「不改会怎样」，并帮你生成丢给 AI 编程助手就能自动修好的提示词。</span>

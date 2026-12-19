@@ -79,8 +79,8 @@ test("fix generator builds valid JSON-LD, AI-friendly robots.txt, llms.txt, and 
 
   const mdZh = buildMarkdownReport(report, fixes, "zh");
   const mdEn = buildMarkdownReport(report, fixes, "en");
-  assert.match(mdZh, /SitePulse AI 诊断报告/);
-  assert.match(mdEn, /SitePulse AI Diagnostic Report/);
+  assert.match(mdZh, /小月亮 SEO 体检（MoonLens SEO）诊断报告/);
+  assert.match(mdEn, /MoonLens SEO Diagnostic Report/);
 });
 
 test("local zero-key agent answers rewrite, llms.txt, crawler, and priority queries", () => {

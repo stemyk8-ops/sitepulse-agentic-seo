@@ -76,10 +76,33 @@ body {
   gap: 10px;
   text-decoration: none;
   color: var(--ink);
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: -0.02em;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.brand-logo {
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: block;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brand-name {
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.brand-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .topnav {

@@ -1,6 +1,6 @@
-# SitePulse AI
+# MoonLens SEO（小月亮 SEO 体检）
 
-> Browser-local SEO, AI GEO, and Agentic Web diagnostic workbench implementing Worldwide Agentic Web MVP Profile 0.3.
+> Free website SEO, AI GEO, and Agentic Web diagnostic workbench implementing Worldwide Agentic Web MVP Profile 0.3.
 
 ## Core Capabilities
 - Deterministic 4-dimension scoring (Basic SEO, AI GEO Readiness, Structured Data & Semantics, Agentic Web Conformance).

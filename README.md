@@ -1,15 +1,15 @@
-# SitePulse AI
+# MoonLens SEO（小月亮 SEO 体检）
 
-**Deterministic SEO, AI GEO & Open Agentic Web Diagnostics — Zero Hallucination, Beginner-Friendly, Ready to Ship.**
+**Free Website SEO & AI GEO Audit — Deterministic, Beginner-Friendly, Open Agentic Web Compliant.**
 
 - **Live Demo**: [https://seo.xylzy.top](https://seo.xylzy.top)
 - **Author's Free Toolbox**: [https://xylzy.top](https://xylzy.top) (小月亮百宝箱 — 40+ browser-local free tools)
 - **Agent Network URL**: `https://seo.xylzy.top/sitepulse_seo`
 - **Built For**: [Open Agentic Web Challenge (Devpost)](https://github.com/cognizant-ai-labs/agentic-web) & SenseTime Raccoon AI Application Challenge
 
-## Why SitePulse AI?
+## Why MoonLens SEO?
 
-Most SEO tools overwhelm non-developers with jargon and hide basic checks behind paywalls. **SitePulse AI** runs 100% client-side with zero npm dependencies, conforms to **Worldwide Agentic Web MVP Profile 0.3**, and works immediately with **zero API key required** (optional BYOK for Mozilla Otari, OpenAI, and DeepSeek).
+Most SEO tools overwhelm non-developers with jargon and hide basic checks behind paywalls. **MoonLens SEO (小月亮 SEO 体检)** runs client-side with zero npm dependencies, conforms to **Worldwide Agentic Web MVP Profile 0.3**, and works immediately with **zero API key required** (optional BYOK for Mozilla Otari, OpenAI, and DeepSeek).
 
 ### Key Highlights
 
@@ -53,6 +53,9 @@ Requires **Node.js 22+**. No `npm install` needed.
 # Run unit tests (11 tests covering scoring, GEO rules, beginner guide, prompts, and site actions)
 node --test "tests/*.test.mjs"
 
+# Optional: start the zero-dependency same-origin URL fetch proxy (127.0.0.1:3890)
+node server/fetch-proxy.mjs
+
 # Serve locally with proper CORS headers
 node <agentic-web>/skills/agentify-website/scripts/serve_site.mjs . --port 8080
 
@@ -79,7 +82,7 @@ This repository is a pure static bundle — deploy directly from the repo root w
 
 ## 简明中文介绍
 
-**SitePulse AI（独立站 SEO & GEO 智能体检官）** 是一款纯前端、零依赖、开箱即用的开源体检工具，同时面向 **Open Agentic Web Challenge（Devpost）** 与 **商汤小浣熊 AI 应用实战赛**。
+**小月亮 SEO 体检（MoonLens SEO）** 是一款由「小月亮百宝箱」推出的免费网站 SEO & AI 收录诊断工具，零依赖、开箱即用，同时面向 **Open Agentic Web Challenge（Devpost）** 与 **商汤小浣熊 AI 应用实战赛**。
 
 - **在线体验**：[https://seo.xylzy.top](https://seo.xylzy.top)
 - **作者免费工具站**：[https://xylzy.top](https://xylzy.top)（小月亮百宝箱）

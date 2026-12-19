@@ -382,48 +382,76 @@ class SitePulsePage {
         return;
       }
 
-      // If user tests this site's own origin or current path, fetch works with zero CORS!
-      let html = null;
+      // URL mode: try same-origin /api/fetch proxy first (strictly same-origin, zero CORS issues).
+      let proxyResult = null;
+      let proxyUnavailable = false;
       try {
-        html = await this.fetchTextWithTimeout(parsedUrl.href, 6500);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 9500);
+        try {
+          const proxyRes = await fetch(`/api/fetch?url=${encodeURIComponent(parsedUrl.href)}`, {
+            signal: ctrl.signal,
+            credentials: "same-origin"
+          });
+          if (proxyRes.status === 429) {
+            this.fetchNotice = { type: "warn", text: this.t("proxyRateLimitNote") };
+            this.renderFetchNotice();
+            return;
+          }
+          if (proxyRes.status === 400 || proxyRes.status === 403) {
+            const errBody = await proxyRes.json().catch(() => null);
+            this.fetchNotice = {
+              type: "warn",
+              text: errBody?.error ? `${this.t("proxyBlockedNote")} (${errBody.error})` : this.t("proxyBlockedNote")
+            };
+            this.renderFetchNotice();
+            return;
+          }
+          const ct = proxyRes.headers.get("content-type") || "";
+          if (proxyRes.ok && ct.includes("application/json")) {
+            proxyResult = await proxyRes.json();
+          } else {
+            proxyUnavailable = true;
+          }
+        } finally {
+          clearTimeout(timer);
+        }
       } catch {
-        html = null;
+        proxyUnavailable = true;
       }
 
-      if (!html) {
+      if (proxyResult && proxyResult.ok && proxyResult.html) {
+        const robotsTxt = proxyResult.robotsTxt || robotsManual;
+        const llmsTxt = proxyResult.llmsTxt || llmsManual;
+        const sitemapXml = proxyResult.sitemapXml || sitemapManual;
+        const agentManifest = proxyResult.agentManifest || manifestManual;
+
+        this.runHtmlAudit({
+          url: proxyResult.url || parsedUrl.href,
+          html: proxyResult.html,
+          robotsTxt,
+          llmsTxt,
+          sitemapXml,
+          agentManifest
+        });
+
+        const foundCount = [robotsTxt, llmsTxt, sitemapXml, agentManifest].filter(Boolean).length;
+        this.fetchNotice = {
+          type: foundCount >= 3 ? "ok" : "warn",
+          text: foundCount >= 3 ? this.t("proxyOkNote") : this.t("proxyPartialNote")
+        };
+        this.renderFetchNotice();
+        return;
+      }
+
+      // If /api/fetch is unavailable (pure static hosting), fall back gracefully to HTML paste guidance.
+      if (proxyUnavailable) {
         this.fetchNotice = { type: "cors" };
         this.renderFetchNotice();
         return;
       }
 
-      const origin = parsedUrl.origin;
-      const [robotsRes, llmsRes, sitemapRes, manifestRes] = await Promise.allSettled([
-        this.fetchTextWithTimeout(`${origin}/robots.txt`, 4000),
-        this.fetchTextWithTimeout(`${origin}/llms.txt`, 4000),
-        this.fetchTextWithTimeout(`${origin}/sitemap.xml`, 4000),
-        this.fetchTextWithTimeout(`${origin}/agent-manifest.json`, 4000)
-      ]);
-
-      const pick = (r, fallback) => (r.status === "fulfilled" && r.value ? r.value : fallback);
-      const robotsTxt = pick(robotsRes, robotsManual);
-      const llmsTxt = pick(llmsRes, llmsManual);
-      const sitemapXml = pick(sitemapRes, sitemapManual);
-      const agentManifest = pick(manifestRes, manifestManual);
-
-      this.runHtmlAudit({
-        url: parsedUrl.href,
-        html,
-        robotsTxt,
-        llmsTxt,
-        sitemapXml,
-        agentManifest
-      });
-
-      const foundCount = [robotsTxt, llmsTxt, sitemapXml, agentManifest].filter(Boolean).length;
-      this.fetchNotice = {
-        type: foundCount >= 3 ? "ok" : "warn",
-        text: foundCount >= 3 ? this.t("fetchOkNote") : this.t("fetchPartialNote")
-      };
+      this.fetchNotice = { type: "cors" };
       this.renderFetchNotice();
     } finally {
       if (btn) {
@@ -593,6 +621,9 @@ class SitePulsePage {
       btn.setAttribute("aria-pressed", String(btn.dataset.langBtn === this.lang));
       btn.classList.toggle("active", btn.dataset.langBtn === this.lang);
     });
+    document.title = this.lang === "zh"
+      ? "小月亮 SEO 体检 · MoonLens SEO — 免费网站 SEO & AI 收录诊断"
+      : "MoonLens SEO · Free Website SEO & AI GEO Audit";
     document.querySelectorAll("[data-view-btn]").forEach((btn) => {
       const active = btn.dataset.viewBtn === this.viewMode;
       btn.setAttribute("aria-pressed", String(active));
