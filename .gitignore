@@ -1,0 +1,26 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+key.env
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+tmp/
+.temp/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# Tooling caches & deployment artifacts
+node_modules/
+.wrangler/
+.vercel/
+dist/

@@ -1,0 +1,919 @@
+import { I18N } from "./i18n.js";
+import { SAMPLES, SAMPLE_LIST } from "./samples.js";
+import { analyzeSite } from "./audit-engine.js";
+import { generateFixBundle, buildMarkdownReport } from "./fix-generator.js";
+import { answerLocally } from "./local-agent.js";
+import { BEGINNER_DIMENSIONS, getBeginnerMeta, getTopQuickWins, buildAiFixPrompt } from "./beginner-guide.js";
+
+const PROVIDER_PRESETS = [
+  {
+    id: "otari",
+    name: "Mozilla Otari",
+    baseUrl: "https://api.otari.ai/api/v1",
+    model: "alibaba/qwen3.8-flash",
+    noteZh: "官方默认 · 需 otk_ Key",
+    noteEn: "Default router · otk_ key"
+  },
+  {
+    id: "openai",
+    name: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+    noteZh: "直连 CORS · sk- Key",
+    noteEn: "Direct CORS · sk- key"
+  },
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    baseUrl: "https://api.deepseek.com/v1",
+    model: "deepseek-chat",
+    noteZh: "高性价比中文 · sk- Key",
+    noteEn: "Cost-effective · sk- key"
+  }
+];
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderSimpleMarkdown(md) {
+  const blocks = [];
+  const raw = String(md || "");
+  const fenceRe = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match;
+
+  const formatInline = (text) => {
+    let html = escapeHtml(text);
+    html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return html;
+  };
+
+  while ((match = fenceRe.exec(raw)) !== null) {
+    const before = raw.slice(lastIndex, match.index).trim();
+    if (before) {
+      blocks.push(before.split(/\r?\n/).map((line) => formatInline(line)).join("<br>"));
+    }
+    blocks.push(`<pre class="md-code"><code>${escapeHtml(match[2].trim())}</code></pre>`);
+    lastIndex = fenceRe.lastIndex;
+  }
+
+  const tail = raw.slice(lastIndex).trim();
+  if (tail) {
+    blocks.push(tail.split(/\r?\n/).map((line) => formatInline(line)).join("<br>"));
+  }
+  return blocks.join("");
+}
+
+function downloadTextFile(filename, content, mime = "text/markdown;charset=utf-8") {
+  if (typeof document === "undefined" || typeof Blob === "undefined") {
+    return false;
+  }
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+class SitePulsePage {
+  constructor() {
+    this.lang = "zh";
+    this.viewMode = "beginner";
+    this.inputMode = "url";
+    this.activeSampleId = "xylzy";
+    this.activeFilter = "all";
+    this.activeFixTab = "headTags";
+    this.version = 0;
+    this.lastExport = null;
+    this.report = null;
+    this.fixes = null;
+    this.localMessages = [];
+    this.fetchNotice = null;
+    this.listenersBound = false;
+
+    // Seed with real xylzy.top snapshot so even before DOM boot, site actions return grounded data.
+    const seed = SAMPLES.xylzy;
+    this.report = analyzeSite(seed);
+    this.fixes = generateFixBundle(this.report);
+  }
+
+  t(key) {
+    return (I18N[this.lang] && I18N[this.lang][key]) || I18N.en[key] || key;
+  }
+
+  sampleIds() {
+    return SAMPLE_LIST.map((s) => s.id);
+  }
+
+  getState() {
+    return this.getAuditReport();
+  }
+
+  getAuditReport() {
+    if (!this.report) {
+      return { ok: false, reason: "No audit has been run yet.", version: this.version };
+    }
+    return {
+      ok: true,
+      version: this.version,
+      activeSampleId: this.activeSampleId,
+      language: this.lang,
+      url: this.report.url,
+      overall: this.report.overall,
+      scores: { ...this.report.scores },
+      counts: { ...this.report.counts },
+      extracted: {
+        title: this.report.extracted.title,
+        description: this.report.extracted.description,
+        canonical: this.report.extracted.canonical,
+        lang: this.report.extracted.lang,
+        h1Count: this.report.extracted.h1s.length,
+        h1s: [...this.report.extracted.h1s],
+        imgTotal: this.report.extracted.imgTotal,
+        imgsWithAlt: this.report.extracted.imgsWithAlt,
+        imgsMissingAlt: this.report.extracted.imgsMissingAlt,
+        jsonLdTypes: [...this.report.extracted.jsonLdTypes],
+        landmarks: [...this.report.extracted.landmarks],
+        agentManifestLink: this.report.extracted.agentManifestLink
+      },
+      crawlers: this.report.robots.crawlers.map((c) => ({
+        name: c.name,
+        owner: c.owner,
+        status: c.status,
+        matchedRule: c.matchedRule
+      })),
+      wellKnownBlocked: this.report.robots.wellKnownBlocked,
+      hasLlmsTxt: this.report.hasLlmsTxt,
+      hasSitemap: this.report.hasSitemap,
+      hasAgentManifest: this.report.hasAgentManifest,
+      findings: this.report.findings.map((f) => ({
+        id: f.id,
+        dimension: f.dimension,
+        status: f.status,
+        title: this.lang === "zh" ? f.titleZh : f.titleEn,
+        detail: this.lang === "zh" ? f.detailZh : f.detailEn,
+        evidence: f.evidence
+      })),
+      lastExport: this.lastExport
+    };
+  }
+
+  loadSample(sampleId) {
+    const sample = SAMPLES[sampleId];
+    if (!sample) {
+      return {
+        ok: false,
+        field: "sampleId",
+        reason: `Unknown sample "${sampleId}". Choose one of: ${this.sampleIds().join(", ")}.`
+      };
+    }
+    this.activeSampleId = sample.id;
+    this.fetchNotice = null;
+    this.report = analyzeSite(sample);
+    this.fixes = generateFixBundle(this.report);
+    this.version += 1;
+
+    if (typeof document !== "undefined") {
+      this.fillInputs(sample);
+      this.renderAll();
+    }
+    return this.getAuditReport();
+  }
+
+  runHtmlAudit(args = {}) {
+    const html = String(args.html || "").trim();
+    if (!html) {
+      return {
+        ok: false,
+        field: "html",
+        reason: "HTML source is empty. Provide HTML containing page markup."
+      };
+    }
+    const payload = {
+      url: String(args.url || "https://custom-site.example/").trim(),
+      html,
+      robotsTxt: String(args.robotsTxt || ""),
+      llmsTxt: String(args.llmsTxt || ""),
+      sitemapXml: String(args.sitemapXml || ""),
+      agentManifest: String(args.agentManifest || "")
+    };
+    this.activeSampleId = "custom";
+    this.fetchNotice = null;
+    this.report = analyzeSite(payload);
+    this.fixes = generateFixBundle(this.report);
+    this.version += 1;
+
+    if (typeof document !== "undefined") {
+      this.fillInputs(payload);
+      this.renderAll();
+    }
+    return this.getAuditReport();
+  }
+
+  generateFixBundle() {
+    if (!this.report) {
+      return { ok: false, reason: "Run an audit before generating fixes." };
+    }
+    this.fixes = generateFixBundle(this.report);
+    return {
+      ok: true,
+      url: this.report.url,
+      suggestedTitle: this.fixes.suggestedTitle,
+      suggestedDescription: this.fixes.suggestedDescription,
+      headTags: this.fixes.headTags,
+      jsonLd: this.fixes.jsonLd,
+      robotsTxt: this.fixes.robotsTxt,
+      llmsTxt: this.fixes.llmsTxt
+    };
+  }
+
+  checkExportReport(args = {}) {
+    if (!this.report) {
+      return { ok: false, reason: "No audit report is available to export yet." };
+    }
+    if (
+      typeof args.expectedVersion === "number" &&
+      args.expectedVersion !== this.version
+    ) {
+      return {
+        ok: false,
+        field: "expectedVersion",
+        reason: `Report changed since it was read (expected version ${args.expectedVersion}, current is ${this.version}). Call website_get_audit_report again.`
+      };
+    }
+    const host = this.report.url.replace(/^https?:\/\//i, "").replace(/[^a-zA-Z0-9.-]/g, "_").slice(0, 48) || "site";
+    const filename = `sitepulse-report-${host}.md`;
+    const language = args.language === "en" || args.language === "zh" ? args.language : this.lang;
+    return {
+      ok: true,
+      filename,
+      language,
+      url: this.report.url,
+      overall: this.report.overall,
+      version: this.version
+    };
+  }
+
+  exportMarkdownReport(args = {}) {
+    const check = this.checkExportReport(args);
+    if (!check.ok) return check;
+    const markdown = buildMarkdownReport(this.report, this.fixes, check.language);
+    const downloaded = downloadTextFile(check.filename, markdown);
+    this.lastExport = {
+      filename: check.filename,
+      url: check.url,
+      overall: check.overall,
+      bytes: markdown.length,
+      downloaded,
+      exportedAt: new Date().toISOString()
+    };
+    return {
+      ok: true,
+      ...this.lastExport
+    };
+  }
+
+  fillInputs(data) {
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val || "";
+    };
+    setVal("url-input", data.url);
+    setVal("html-input", data.html);
+    setVal("robots-input", data.robotsTxt);
+    setVal("llms-input", data.llmsTxt);
+    setVal("sitemap-input", data.sitemapXml);
+    setVal("manifest-input", data.agentManifest);
+  }
+
+  setLanguage(lang) {
+    this.lang = lang === "en" ? "en" : "zh";
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = this.lang === "zh" ? "zh-CN" : "en";
+      this.localMessages = [];
+      this.renderAll();
+    }
+  }
+
+  setViewMode(mode) {
+    this.viewMode = mode === "pro" ? "pro" : "beginner";
+    if (typeof document !== "undefined") {
+      this.renderAll();
+    }
+  }
+
+  setInputMode(mode) {
+    this.inputMode = mode === "html" ? "html" : "url";
+    if (typeof document !== "undefined") {
+      this.renderInputMode();
+    }
+  }
+
+  async fetchTextWithTimeout(url, timeoutMs = 6500) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, credentials: "omit" });
+      if (!res.ok) return null;
+      return await res.text();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async runAuditFromUI() {
+    const btn = document.getElementById("run-audit-btn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = this.t("auditing");
+    }
+    this.fetchNotice = null;
+
+    try {
+      const urlVal = (document.getElementById("url-input")?.value || "").trim();
+      const robotsManual = document.getElementById("robots-input")?.value || "";
+      const llmsManual = document.getElementById("llms-input")?.value || "";
+      const sitemapManual = document.getElementById("sitemap-input")?.value || "";
+      const manifestManual = document.getElementById("manifest-input")?.value || "";
+
+      if (this.inputMode === "html") {
+        const htmlVal = document.getElementById("html-input")?.value || "";
+        const res = this.runHtmlAudit({
+          url: urlVal || "https://custom-site.example/",
+          html: htmlVal,
+          robotsTxt: robotsManual,
+          llmsTxt: llmsManual,
+          sitemapXml: sitemapManual,
+          agentManifest: manifestManual
+        });
+        if (!res.ok) {
+          this.fetchNotice = { type: "warn", text: res.reason };
+          this.renderFetchNotice();
+        }
+        return;
+      }
+
+      // URL mode: normalize URL & fetch best-effort with graceful CORS handling.
+      let normalized = urlVal;
+      if (!normalized) normalized = "https://xylzy.top/";
+      if (!/^https?:\/\//i.test(normalized)) normalized = `https://${normalized}`;
+
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(normalized);
+      } catch {
+        this.fetchNotice = {
+          type: "cors",
+          text: this.lang === "zh" ? "网址格式不正确，请输入完整网址或切换到 HTML 模式。" : "Invalid URL format. Enter a full URL or switch to HTML mode."
+        };
+        this.renderFetchNotice();
+        return;
+      }
+
+      // If user tests this site's own origin or current path, fetch works with zero CORS!
+      let html = null;
+      try {
+        html = await this.fetchTextWithTimeout(parsedUrl.href, 6500);
+      } catch {
+        html = null;
+      }
+
+      if (!html) {
+        this.fetchNotice = { type: "cors" };
+        this.renderFetchNotice();
+        return;
+      }
+
+      const origin = parsedUrl.origin;
+      const [robotsRes, llmsRes, sitemapRes, manifestRes] = await Promise.allSettled([
+        this.fetchTextWithTimeout(`${origin}/robots.txt`, 4000),
+        this.fetchTextWithTimeout(`${origin}/llms.txt`, 4000),
+        this.fetchTextWithTimeout(`${origin}/sitemap.xml`, 4000),
+        this.fetchTextWithTimeout(`${origin}/agent-manifest.json`, 4000)
+      ]);
+
+      const pick = (r, fallback) => (r.status === "fulfilled" && r.value ? r.value : fallback);
+      const robotsTxt = pick(robotsRes, robotsManual);
+      const llmsTxt = pick(llmsRes, llmsManual);
+      const sitemapXml = pick(sitemapRes, sitemapManual);
+      const agentManifest = pick(manifestRes, manifestManual);
+
+      this.runHtmlAudit({
+        url: parsedUrl.href,
+        html,
+        robotsTxt,
+        llmsTxt,
+        sitemapXml,
+        agentManifest
+      });
+
+      const foundCount = [robotsTxt, llmsTxt, sitemapXml, agentManifest].filter(Boolean).length;
+      this.fetchNotice = {
+        type: foundCount >= 3 ? "ok" : "warn",
+        text: foundCount >= 3 ? this.t("fetchOkNote") : this.t("fetchPartialNote")
+      };
+      this.renderFetchNotice();
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = this.t("runAudit");
+      }
+    }
+  }
+
+  async copyText(text, buttonEl) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    if (buttonEl) {
+      const prev = buttonEl.textContent;
+      buttonEl.textContent = this.t("copiedBtn");
+      buttonEl.classList.add("copied");
+      setTimeout(() => {
+        buttonEl.textContent = prev;
+        buttonEl.classList.remove("copied");
+      }, 1400);
+    }
+  }
+
+  askLocalAgent(rawQuestion) {
+    const q = String(rawQuestion || "").trim();
+    if (!q) return;
+    this.localMessages.push({ role: "user", text: q });
+    const reply = answerLocally(q, this.report, this.fixes, this.lang);
+    this.localMessages.push({ role: "assistant", text: reply });
+    this.renderLocalChat();
+  }
+
+  bindEvents() {
+    if (this.listenersBound) return;
+    this.listenersBound = true;
+
+    // Language toggle
+    document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => this.setLanguage(btn.dataset.langBtn));
+    });
+
+    // Beginner / Pro view mode toggle
+    document.querySelectorAll("[data-view-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => this.setViewMode(btn.dataset.viewBtn));
+    });
+
+    // Jump to AI fix prompt
+    document.getElementById("jump-prompt-btn")?.addEventListener("click", () => {
+      const target = document.getElementById("ai-prompt-card");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // Copy AI coding assistant fix prompt
+    const bindPromptCopy = (id) => {
+      document.getElementById(id)?.addEventListener("click", (e) => {
+        if (!this.report || !this.fixes) return;
+        const prompt = buildAiFixPrompt(this.report, this.fixes, this.lang);
+        const btn = e.currentTarget;
+        void this.copyText(prompt, btn).then(() => {
+          btn.textContent = this.t("promptCopiedBtn");
+          setTimeout(() => {
+            btn.textContent = this.t("promptCopyBtn");
+            btn.classList.remove("copied");
+          }, 2000);
+        });
+      });
+    };
+    bindPromptCopy("copy-ai-prompt-btn");
+    bindPromptCopy("copy-ai-prompt-pro-btn");
+
+    // Mode switch
+    document.querySelectorAll("[data-mode-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => this.setInputMode(btn.dataset.modeBtn));
+    });
+
+    // Demo sample buttons
+    document.querySelectorAll("[data-sample-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.loadSample(btn.dataset.sampleBtn);
+      });
+    });
+
+    // Run audit
+    document.getElementById("run-audit-btn")?.addEventListener("click", () => {
+      void this.runAuditFromUI();
+    });
+
+    // Findings filter
+    document.querySelectorAll("[data-filter-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.activeFilter = btn.dataset.filterBtn;
+        this.renderFindings();
+      });
+    });
+
+    // Fix pack tabs
+    document.querySelectorAll("[data-fix-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.activeFixTab = btn.dataset.fixTab;
+        this.renderFixPack();
+      });
+    });
+
+    // Copy buttons
+    document.getElementById("copy-fix-btn")?.addEventListener("click", (e) => {
+      if (!this.fixes) return;
+      void this.copyText(this.fixes[this.activeFixTab] || "", e.currentTarget);
+    });
+    document.getElementById("copy-all-fixes-btn")?.addEventListener("click", (e) => {
+      if (!this.fixes) return;
+      const combined = [
+        `<!-- <head> Meta Tags -->\n${this.fixes.headTags}`,
+        `<!-- JSON-LD -->\n${this.fixes.jsonLd}`,
+        `# robots.txt\n${this.fixes.robotsTxt}`,
+        `# llms.txt\n${this.fixes.llmsTxt}`
+      ].join("\n\n");
+      void this.copyText(combined, e.currentTarget);
+    });
+    document.getElementById("export-md-btn")?.addEventListener("click", () => {
+      this.exportMarkdownReport({});
+    });
+
+    // Local agent quick prompts & input
+    document.querySelectorAll("[data-local-prompt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.localPrompt;
+        this.askLocalAgent(this.t(key));
+      });
+    });
+
+    const localForm = document.getElementById("local-chat-form");
+    localForm?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("local-chat-input");
+      if (!input) return;
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = "";
+      this.askLocalAgent(q);
+    });
+
+    document.getElementById("local-chat-reset")?.addEventListener("click", () => {
+      this.localMessages = [];
+      this.renderLocalChat();
+    });
+  }
+
+  renderStaticText() {
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.dataset.i18n;
+      el.textContent = this.t(key);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      el.setAttribute("placeholder", this.t(el.dataset.i18nPlaceholder));
+    });
+    document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.langBtn === this.lang));
+      btn.classList.toggle("active", btn.dataset.langBtn === this.lang);
+    });
+    document.querySelectorAll("[data-view-btn]").forEach((btn) => {
+      const active = btn.dataset.viewBtn === this.viewMode;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.classList.toggle("active", active);
+    });
+    const isBeginner = this.viewMode === "beginner";
+    const banner = document.getElementById("beginner-banner");
+    if (banner) banner.hidden = !isBeginner;
+    const topWinsSection = document.getElementById("top-wins-section");
+    if (topWinsSection) topWinsSection.hidden = !isBeginner;
+    const crawlerSub = document.getElementById("crawler-lead-beginner");
+    if (crawlerSub) crawlerSub.hidden = !isBeginner;
+    const findingsHeading = document.getElementById("findings-heading");
+    if (findingsHeading) {
+      findingsHeading.textContent = isBeginner ? this.t("findingsTitleBeginner") : this.t("findingsTitle");
+    }
+    const promptCard = document.getElementById("ai-prompt-card");
+    if (promptCard) promptCard.hidden = !isBeginner;
+    const promptProDetails = document.getElementById("ai-prompt-pro-details");
+    if (promptProDetails) promptProDetails.hidden = isBeginner;
+    document.querySelectorAll("[data-sample-btn]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.sampleBtn === this.activeSampleId);
+    });
+  }
+
+  renderInputMode() {
+    const isUrl = this.inputMode === "url";
+    document.querySelectorAll("[data-mode-btn]").forEach((btn) => {
+      const active = btn.dataset.modeBtn === this.inputMode;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.classList.toggle("active", active);
+    });
+    const urlPane = document.getElementById("mode-url-pane");
+    const htmlPane = document.getElementById("mode-html-pane");
+    if (urlPane) urlPane.hidden = !isUrl;
+    if (htmlPane) htmlPane.hidden = isUrl;
+  }
+
+  renderFetchNotice() {
+    const box = document.getElementById("fetch-notice");
+    if (!box) return;
+    if (!this.fetchNotice) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    box.hidden = false;
+    box.className = `notice notice-${this.fetchNotice.type}`;
+    if (this.fetchNotice.type === "cors") {
+      box.innerHTML = `
+        <strong>${escapeHtml(this.t("corsNoticeTitle"))}</strong>
+        <p>${escapeHtml(this.t("corsNoticeBody"))}</p>
+        <button type="button" class="btn-inline" id="cors-switch-btn">${escapeHtml(this.t("corsSwitchBtn"))}</button>
+      `;
+      document.getElementById("cors-switch-btn")?.addEventListener("click", () => {
+        this.setInputMode("html");
+        this.fetchNotice = null;
+        this.renderFetchNotice();
+        document.getElementById("html-input")?.focus();
+      });
+    } else {
+      box.innerHTML = `<p>${escapeHtml(this.fetchNotice.text)}</p>`;
+    }
+  }
+
+  renderScorecard() {
+    const container = document.getElementById("scorecard");
+    if (!container || !this.report) return;
+    const { overall, scores, counts, url } = this.report;
+    const tone = overall >= 85 ? "pass" : overall >= 65 ? "warn" : "fail";
+    const grade =
+      overall >= 85
+        ? this.t("gradeExcellent")
+        : overall >= 70
+          ? this.t("gradeGood")
+          : overall >= 50
+            ? this.t("gradeWarn")
+            : this.t("gradePoor");
+
+    const isBeginner = this.viewMode === "beginner";
+    const dims = [
+      { key: "seo", label: isBeginner ? BEGINNER_DIMENSIONS.seo[this.lang] : this.t("dimSeo"), value: scores.seo, weight: "30%" },
+      { key: "geo", label: isBeginner ? BEGINNER_DIMENSIONS.geo[this.lang] : this.t("dimGeo"), value: scores.geo, weight: "30%" },
+      { key: "structured", label: isBeginner ? BEGINNER_DIMENSIONS.structured[this.lang] : this.t("dimStructured"), value: scores.structured, weight: "20%" },
+      { key: "agentic", label: isBeginner ? BEGINNER_DIMENSIONS.agentic[this.lang] : this.t("dimAgentic"), value: scores.agentic, weight: "20%" }
+    ];
+
+    container.innerHTML = `
+      <div class="overall-panel">
+        <div class="overall-meta">
+          <div class="overall-label">${escapeHtml(this.t("scoreOverall"))}</div>
+          <div class="overall-url" title="${escapeHtml(url)}">${escapeHtml(url)}</div>
+          <div class="overall-grade tone-${tone}">${escapeHtml(grade)}</div>
+          <div class="overall-counts">
+            <span class="cnt-pass">${escapeHtml(this.t("statusPass"))} ${counts.pass}</span>
+            <span class="cnt-warn">${escapeHtml(this.t("statusWarn"))} ${counts.warn}</span>
+            <span class="cnt-fail">${escapeHtml(this.t("statusFail"))} ${counts.fail}</span>
+          </div>
+        </div>
+        <div class="score-ring tone-${tone}" aria-label="${overall} out of 100">
+          <span class="score-num">${overall}</span>
+          <span class="score-max">${escapeHtml(this.t("scoreOutOf"))}</span>
+        </div>
+      </div>
+      <div class="dim-grid">
+        ${dims.map((d) => {
+          const dTone = d.value >= 80 ? "pass" : d.value >= 55 ? "warn" : "fail";
+          return `
+            <div class="dim-item">
+              <div class="dim-head">
+                <span class="dim-name">${escapeHtml(d.label)}</span>
+                <span class="dim-score tone-${dTone}">${d.value}</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill tone-${dTone}" style="width:${d.value}%"></div></div>
+              <div class="dim-weight">${escapeHtml(d.weight)}</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  renderCrawlers() {
+    const tbody = document.getElementById("crawler-tbody");
+    if (!tbody || !this.report) return;
+    tbody.innerHTML = this.report.robots.crawlers.map((c) => {
+      const statusLabel =
+        c.status === "allowed"
+          ? this.t("crawlerAllowed")
+          : c.status === "blocked"
+            ? this.t("crawlerBlocked")
+            : c.status === "default"
+              ? this.t("crawlerDefault")
+              : this.t("crawlerUnknown");
+      const tone = c.status === "blocked" ? "fail" : c.status === "unknown" ? "warn" : "pass";
+      return `
+        <tr>
+          <td class="mono">${escapeHtml(c.name)}</td>
+          <td>${escapeHtml(c.owner)}</td>
+          <td><span class="status-cell tone-${tone}">${escapeHtml(statusLabel)}</span></td>
+          <td class="mono muted">${escapeHtml(c.matchedRule || "-")}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  renderTopWins() {
+    const list = document.getElementById("top-wins-list");
+    if (!list || !this.report) return;
+    const wins = getTopQuickWins(this.report, 3);
+    if (!wins.length) {
+      list.innerHTML = `<div class="top-wins-empty">${escapeHtml(this.t("topWinsAllDone"))}</div>`;
+      return;
+    }
+    list.innerHTML = wins.map((w, idx) => {
+      const name = this.lang === "zh" ? w.beginner.nameZh : w.beginner.nameEn;
+      const metaphor = this.lang === "zh" ? w.beginner.metaphorZh : w.beginner.metaphorEn;
+      const impact = this.lang === "zh" ? w.beginner.impactZh : w.beginner.impactEn;
+      return `
+        <article class="win-card">
+          <div class="win-head">
+            <span class="win-rank">${idx + 1}</span>
+            <span class="win-gain">${escapeHtml(this.t("topWinsGainPrefix"))}${w.overallGain}${escapeHtml(this.t("topWinsGainSuffix"))}</span>
+          </div>
+          <h3>${escapeHtml(name)}</h3>
+          <p class="win-metaphor">${escapeHtml(metaphor)}</p>
+          <p class="win-impact"><strong>${escapeHtml(this.t("impactLabel"))}：</strong>${escapeHtml(impact)}</p>
+        </article>
+      `;
+    }).join("");
+  }
+
+  renderFindings() {
+    const list = document.getElementById("findings-list");
+    if (!list || !this.report) return;
+
+    document.querySelectorAll("[data-filter-btn]").forEach((btn) => {
+      const active = btn.dataset.filterBtn === this.activeFilter;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.classList.toggle("active", active);
+    });
+
+    const filtered = this.report.findings.filter(
+      (f) => this.activeFilter === "all" || f.status === this.activeFilter
+    );
+    const isBeginner = this.viewMode === "beginner";
+    const dimLabel = {
+      seo: isBeginner ? BEGINNER_DIMENSIONS.seo[this.lang] : this.t("dimSeo"),
+      geo: isBeginner ? BEGINNER_DIMENSIONS.geo[this.lang] : this.t("dimGeo"),
+      structured: isBeginner ? BEGINNER_DIMENSIONS.structured[this.lang] : this.t("dimStructured"),
+      agentic: isBeginner ? BEGINNER_DIMENSIONS.agentic[this.lang] : this.t("dimAgentic")
+    };
+    const statusLabel = {
+      pass: this.t("statusPass"),
+      warn: this.t("statusWarn"),
+      fail: this.t("statusFail")
+    };
+
+    list.innerHTML = filtered.map((f) => {
+      if (isBeginner) {
+        const meta = getBeginnerMeta(f.id);
+        const name = this.lang === "zh" ? meta.nameZh : meta.nameEn;
+        const metaphor = this.lang === "zh" ? meta.metaphorZh : meta.metaphorEn;
+        const impact = this.lang === "zh" ? meta.impactZh : meta.impactEn;
+        const detail = this.lang === "zh" ? f.detailZh : f.detailEn;
+        return `
+          <div class="finding-row finding-beginner tone-${f.status}">
+            <div class="finding-status">
+              <span class="status-cell tone-${f.status}">${escapeHtml(statusLabel[f.status])}</span>
+            </div>
+            <div class="finding-body">
+              <div class="finding-head">
+                <strong>${escapeHtml(name)}</strong>
+                <span class="muted">${escapeHtml(dimLabel[f.dimension])}</span>
+              </div>
+              <p class="beginner-metaphor"><strong>${escapeHtml(this.t("metaphorLabel"))}：</strong>${escapeHtml(metaphor)}</p>
+              ${f.status !== "pass" ? `<p class="beginner-impact"><strong>${escapeHtml(this.t("impactLabel"))}：</strong>${escapeHtml(impact)}</p>` : ""}
+              <p class="beginner-status-note">${escapeHtml(detail)}</p>
+              ${f.evidence ? `<div class="finding-evidence mono">${escapeHtml(f.evidence)}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="finding-row tone-${f.status}">
+          <div class="finding-status">
+            <span class="status-cell tone-${f.status}">${escapeHtml(statusLabel[f.status])}</span>
+          </div>
+          <div class="finding-body">
+            <div class="finding-head">
+              <strong>${escapeHtml(this.lang === "zh" ? f.titleZh : f.titleEn)}</strong>
+              <span class="muted">${escapeHtml(dimLabel[f.dimension])}</span>
+            </div>
+            <p>${escapeHtml(this.lang === "zh" ? f.detailZh : f.detailEn)}</p>
+            ${f.evidence ? `<div class="finding-evidence mono">${escapeHtml(f.evidence)}</div>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  renderFixPack() {
+    const code = document.getElementById("fix-code-output");
+    if (!code || !this.fixes) return;
+    document.querySelectorAll("[data-fix-tab]").forEach((btn) => {
+      const active = btn.dataset.fixTab === this.activeFixTab;
+      btn.setAttribute("aria-selected", String(active));
+      btn.classList.toggle("active", active);
+    });
+    code.textContent = this.fixes[this.activeFixTab] || "";
+
+    const promptText = buildAiFixPrompt(this.report, this.fixes, this.lang);
+    const promptEl = document.getElementById("ai-prompt-output");
+    if (promptEl) promptEl.textContent = promptText;
+    const promptProEl = document.getElementById("ai-prompt-pro-output");
+    if (promptProEl) promptProEl.textContent = promptText;
+  }
+
+  renderLocalChat() {
+    const log = document.getElementById("local-chat-log");
+    if (!log) return;
+    const msgs = this.localMessages.length
+      ? this.localMessages
+      : [{ role: "assistant", text: this.t("localWelcome") }];
+    log.innerHTML = msgs.map((m) => `
+      <div class="local-msg local-msg-${m.role}">
+        <div class="local-msg-body">${m.role === "user" ? escapeHtml(m.text) : renderSimpleMarkdown(m.text)}</div>
+      </div>
+    `).join("");
+    log.scrollTop = log.scrollHeight;
+  }
+
+  renderProviderGuide() {
+    const wrap = document.getElementById("provider-guide-grid");
+    if (!wrap) return;
+    wrap.innerHTML = PROVIDER_PRESETS.map((p) => `
+      <div class="provider-row">
+        <div class="provider-info">
+          <strong>${escapeHtml(p.name)}</strong>
+          <span class="muted">${escapeHtml(this.lang === "zh" ? p.noteZh : p.noteEn)}</span>
+        </div>
+        <div class="provider-actions">
+          <button type="button" class="btn-mini" data-copy-val="${escapeHtml(p.baseUrl)}">${escapeHtml(this.t("providerCopyUrl"))}</button>
+          <button type="button" class="btn-mini" data-copy-val="${escapeHtml(p.model)}">${escapeHtml(this.t("providerCopyModel"))}</button>
+        </div>
+      </div>
+    `).join("");
+
+    wrap.querySelectorAll("[data-copy-val]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        void this.copyText(btn.dataset.copyVal, btn);
+      });
+    });
+  }
+
+  renderAll() {
+    this.renderStaticText();
+    this.renderInputMode();
+    this.renderFetchNotice();
+    this.renderScorecard();
+    this.renderTopWins();
+    this.renderCrawlers();
+    this.renderFindings();
+    this.renderFixPack();
+    this.renderLocalChat();
+    this.renderProviderGuide();
+  }
+
+  init() {
+    if (typeof document === "undefined") return;
+    this.bindEvents();
+    this.fillInputs(SAMPLES.xylzy);
+    this.renderAll();
+  }
+}
+
+export class App {
+  static page = new SitePulsePage();
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  window.__sitepulse = App.page;
+  App.page.init();
+}

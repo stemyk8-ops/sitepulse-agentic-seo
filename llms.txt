@@ -1,0 +1,16 @@
+# SitePulse AI
+
+> Browser-local SEO, AI GEO, and Agentic Web diagnostic workbench implementing Worldwide Agentic Web MVP Profile 0.3.
+
+## Core Capabilities
+- Deterministic 4-dimension scoring (Basic SEO, AI GEO Readiness, Structured Data & Semantics, Agentic Web Conformance).
+- Dual-mode input supporting URL checks with CORS guidance and direct HTML source pasting.
+- Three built-in real demo snapshots (xylzy.top, B2B export site, missing-SEO SPA).
+- One-click copyable fix code pack: head meta tags, JSON-LD, robots.txt, llms.txt, and Markdown report export.
+- Embedded multi-agent chat powered by the official agentify-website runtime with optional BYOK inference (Otari, OpenAI, DeepSeek).
+
+## Machine-Readable Artifacts
+- [Agent Manifest](./agent-manifest.json): Public index of exported agent networks and local site actions.
+- [Network Definition](./sitepulse_seo.network.json): Portable Neuro SAN agent graph serialized as JSON.
+- [Peer Link Map](./links.json): Default peer-network bindings.
+- [Discovery Metadata](./.well-known/nsdeploy.json): Optional site discovery metadata.

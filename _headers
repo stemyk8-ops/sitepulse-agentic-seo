@@ -1,0 +1,44 @@
+# Cloudflare Pages headers for SitePulse AI (Open Agentic Web MVP Profile 0.3)
+# Ensures public manifests, network JSON, .well-known metadata, and bridge files allow cross-origin reads.
+
+/*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+  Access-Control-Allow-Headers: Content-Type, Authorization, Accept
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/*.json
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: public, max-age=300
+
+/.well-known/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/.well-known/*.json
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: public, max-age=300
+
+/bridge/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/bridge/*.json
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: public, max-age=300
+
+/llms.txt
+  Access-Control-Allow-Origin: *
+  Content-Type: text/plain; charset=utf-8
+
+/robots.txt
+  Access-Control-Allow-Origin: *
+  Content-Type: text/plain; charset=utf-8
+
+/sitemap.xml
+  Access-Control-Allow-Origin: *
+  Content-Type: application/xml; charset=utf-8

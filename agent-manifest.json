@@ -1,0 +1,84 @@
+{
+  "brand": "SitePulse AI",
+  "networks": [
+    {
+      "name": "sitepulse_seo",
+      "front_man": "sitepulse_assistant",
+      "hocon": "./sitepulse_seo.network.json",
+      "description": "Audit any website for technical SEO, AI GEO crawler readiness, structured data, and Agentic Web conformance, then generate ready-to-copy fixes.",
+      "tags": [
+        "seo",
+        "geo",
+        "agentic-web",
+        "agentified-website",
+        "developer-tools"
+      ],
+      "sample_queries": [
+        "Audit the current site and summarize its top 3 SEO and AI GEO issues.",
+        "Load the xylzy.top sample and tell me which AI crawlers are allowed and what is missing.",
+        "Rewrite a stronger Google SEO title and meta description for the current site.",
+        "Generate a complete llms.txt and JSON-LD block for the audited website.",
+        "Book a flight ticket or process a payment for me."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local SEO/GEO audit actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sitepulse_seo",
+    "front_man": "sitepulse_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f52ba"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sitepulse_seo",
+        "front_man": "sitepulse_assistant",
+        "aliases": [
+          "sitepulse_seo",
+          "sitepulse_assistant"
+        ],
+        "url": "sitepulse_seo"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_audit_report",
+      "load_sample_site",
+      "run_html_audit",
+      "generate_fix_bundle",
+      "export_markdown_report"
+    ]
+  }
+}

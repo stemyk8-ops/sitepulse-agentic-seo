@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "sitepulse_seo"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
