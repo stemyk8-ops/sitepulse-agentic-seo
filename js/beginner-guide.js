@@ -21,16 +21,16 @@ export const BEGINNER_DIMENSIONS = {
     en: "Search Basics (Be Found)"
   },
   geo: {
-    zh: "AI 推荐度（被 AI 看到）",
-    en: "AI Visibility (Be Cited)"
+    zh: "AI 推荐度（大模型能不能搜到并引用你）",
+    en: "AI Visibility (Can AI find and cite your site?)"
   },
   structured: {
     zh: "内容清晰度（看得懂）",
     en: "Content Clarity (Be Understood)"
   },
   agentic: {
-    zh: "AI 接待能力（能对接）",
-    en: "AI Reception (Connect Easily)"
+    zh: "AI 接待能力（AI 助手能不能直接对接你的网站）",
+    en: "AI Integration (Can an assistant connect to your site?)"
   }
 };
 

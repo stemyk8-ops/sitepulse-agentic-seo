@@ -12,6 +12,8 @@ export function buildDisplayPreview(report) {
     schemaName && schemaName !== title ? schemaName : ""].filter(Boolean).join(" · ");
   return {
     title, url: report.url, description,
+    titleLength: [...title].length,
+    descriptionLength: [...description].length,
     titleLong: [...title].length > 60,
     descriptionLong: [...description].length > 160,
     ogTitle: doc.og["og:title"] || "",

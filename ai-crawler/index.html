@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 爬虫 robots.txt 红绿灯检测｜小月亮 SEO 体检</title>
+  <meta name="description" content="输入网站网址，查看 Googlebot、Bingbot、GPTBot、ClaudeBot、PerplexityBot、Bytespider 和 OAI-SearchBot 对被测页面的 robots.txt 放行状态。">
+  <link rel="canonical" href="https://seo.xylzy.top/ai-crawler/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <script type="module" src="../js/entry-page.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="container topbar-inner">
+    <a class="brand" href="../"><span class="brand-name">◕ 小月亮 SEO 体检 · MoonLens SEO</span></a>
+    <a class="entry-back" href="../" data-entry-i18n="back">← 返回体检首页</a>
+  </div></header>
+  <main class="container entry-main">
+    <section class="panel entry-hero">
+      <span class="entry-kicker">MOONLENS · FREE TOOL</span>
+      <h1 data-entry-i18n="title">AI 爬虫 robots.txt 红绿灯检测</h1>
+      <p class="lead-copy" data-entry-i18n="lead">输入被测网页的网址，根据该站已抓取的 robots.txt 规则，查看七类搜索与 AI 爬虫对当前 URL 的允许、拦截或默认状态。</p>
+      <form class="entry-form" id="entry-form">
+        <label class="field-label" for="entry-url" data-entry-i18n="urlLabel">被测网页网址</label>
+        <div class="entry-form-row">
+          <input class="text-input" id="entry-url" type="url" required placeholder="https://example.com/page" autocomplete="url" inputmode="url">
+          <button class="btn-primary" type="submit" data-entry-i18n="action">查看爬虫红绿灯</button>
+        </div>
+      </form>
+      <p class="field-hint" data-entry-i18n="hint">将进入主工作台并自动体检；若站点无法抓取，可改用粘贴 HTML / robots.txt 模式。红绿灯不代表实际收录。</p>
+    </section>
+    <section class="panel entry-explain">
+      <h2 data-entry-i18n="stepsTitle">红绿灯怎么看</h2>
+      <ol id="entry-steps"><li>绿灯：有规则明确允许当前网址。</li><li>红灯：有规则拦截当前网址。</li><li>灰灯：没有匹配的显式规则；若未取得 robots.txt，则只标未知。</li></ol>
+      <a href="../" data-entry-i18n="backLink">直接打开完整 SEO + GEO 体检 →</a>
+    </section>
+  </main>
+</body>
+</html>

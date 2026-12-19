@@ -2,6 +2,7 @@ import { I18N } from "./i18n.js";
 import { SAMPLES, SAMPLE_LIST } from "./samples.js";
 import { analyzeSite } from "./audit-engine.js";
 import { buildDisplayPreview, generateDownloadFiles } from "./preview-tools.js";
+import { readSharedTarget, buildShareLink } from "./share-link.js";
 import { generateFixBundle, buildMarkdownReport } from "./fix-generator.js";
 import { answerLocally } from "./local-agent.js";
 import { BEGINNER_DIMENSIONS, getBeginnerMeta, getTopQuickWins, buildAiFixPrompt } from "./beginner-guide.js";
@@ -98,6 +99,7 @@ class SitePulsePage {
     this.activeFixTab = "headTags";
     this.activeDownloadTab = "llmsTxt";
     this.hasAudited = false;
+    this.pendingFocus = "";
     this.version = 0;
     this.lastExport = null;
     this.report = null;
@@ -192,6 +194,7 @@ class SitePulsePage {
     if (typeof document !== "undefined") {
       this.fillInputs(sample);
       this.renderAll();
+      this.focusEntryResult();
     }
     return this.getAuditReport();
   }
@@ -223,8 +226,21 @@ class SitePulsePage {
     if (typeof document !== "undefined") {
       this.fillInputs(payload);
       this.renderAll();
+      this.focusEntryResult();
     }
     return this.getAuditReport();
+  }
+
+  focusEntryResult() {
+    if (!this.pendingFocus || typeof document === "undefined") return;
+    const focus = this.pendingFocus;
+    this.pendingFocus = "";
+    if (focus === "llms") {
+      this.activeDownloadTab = "llmsTxt";
+      this.renderDownloadFixes();
+    }
+    const target = document.getElementById(focus === "crawler" ? "crawler-matrix-section" : "download-fixes-section");
+    if (target && !target.hidden) target.scrollIntoView({ block: "start" });
   }
 
   generateFixBundle() {
@@ -459,6 +475,7 @@ class SitePulsePage {
       this.fetchNotice = { type: "cors" };
       this.renderFetchNotice();
     } finally {
+      this.pendingFocus = "";
       if (btn) {
         btn.disabled = false;
         btn.textContent = this.t("runAudit");
@@ -552,6 +569,11 @@ class SitePulsePage {
     // Run audit
     document.getElementById("run-audit-btn")?.addEventListener("click", () => {
       void this.runAuditFromUI();
+    });
+    document.getElementById("copy-share-link-btn")?.addEventListener("click", (e) => {
+      if (!this.hasAudited || !this.report) return;
+      const link = buildShareLink(window.location.href, this.report.url);
+      if (link) void this.copyText(link, e.currentTarget);
     });
 
     // Findings filter
@@ -715,6 +737,8 @@ class SitePulsePage {
   renderScorecard() {
     const container = document.getElementById("scorecard");
     if (!container || !this.report) return;
+    const shareBar = document.getElementById("share-report-bar");
+    if (shareBar) shareBar.hidden = !this.hasAudited || !buildShareLink(window.location.href, this.report.url);
     const { overall, scores, counts, url } = this.report;
     const tone = overall >= 85 ? "pass" : overall >= 65 ? "warn" : "fail";
     const grade =
@@ -813,29 +837,43 @@ class SitePulsePage {
     section.hidden = !this.hasAudited;
     if (!this.hasAudited || !this.report) return;
     const p = buildDisplayPreview(this.report);
-    const missing = (value) => value ? escapeHtml(value) : `<span class="preview-missing">${escapeHtml(this.t("previewMissing"))}</span>`;
-    const lengthWarning = (long, text) => long ? `<span class="preview-warning">${escapeHtml(text)}</span>` : "";
+    const fallback = (value, key) => value ? escapeHtml(value) : `<span class="preview-missing">${escapeHtml(this.t(key))}</span>`;
+    let domain = p.url;
+    let breadcrumb = p.url;
     let imageUrl = "";
     try {
-      const parsed = new URL(p.ogImage, p.url);
-      if (/^https?:$/.test(parsed.protocol) && !/\.(?:example|invalid|test)$/i.test(parsed.hostname)) imageUrl = parsed.href;
-    } catch { /* show placeholder */ }
+      const pageUrl = new URL(p.url);
+      domain = pageUrl.hostname;
+      breadcrumb = `${pageUrl.hostname}${pageUrl.pathname === "/" ? "" : ` › ${pageUrl.pathname.slice(1).split("/").filter(Boolean).join(" › ")}`}`;
+      if (p.ogImage) {
+        const image = new URL(p.ogImage, pageUrl);
+        if (/^https?:$/.test(image.protocol) && !/\.(?:example|invalid|test)$/i.test(image.hostname)) imageUrl = image.href;
+      }
+    } catch { /* Keep source URL as fallback */ }
+    const countBadge = (label, count, max, long) => `<span class="preview-count ${long ? "count-long" : "count-ok"}">${escapeHtml(label)} ${count}/${max} · ${escapeHtml(this.t(long ? "previewCountLong" : "previewCountOk"))}</span>`;
     target.innerHTML = `
-      <article class="preview-card"><h3>${escapeHtml(this.t("previewSerp"))}</h3>
-        <div class="serp-url">${escapeHtml(p.url)}</div>
-        <div class="serp-title">${missing(p.title)}</div>
-        <p>${missing(p.description)}</p>
-        ${lengthWarning(p.titleLong, this.t("previewTitleLong"))}
-        ${lengthWarning(p.descriptionLong, this.t("previewDescriptionLong"))}
+      <article class="preview-card preview-serp">
+        <div class="preview-card-top"><div><h3>${escapeHtml(this.t("previewSerp"))}</h3><span class="preview-overline">${escapeHtml(this.t("previewSearchSource"))}</span></div>
+          <div class="preview-counts" aria-label="${escapeHtml(this.t("previewSearchSource"))}">
+            ${countBadge(this.t("previewTitleCount"), p.titleLength, 60, p.titleLong)}
+            ${countBadge(this.t("previewDescriptionCount"), p.descriptionLength, 160, p.descriptionLong)}
+          </div>
+        </div>
+        <div class="serp-source"><span class="serp-avatar" aria-hidden="true">${escapeHtml(domain[0]?.toUpperCase() || "•")}</span><div><strong>${escapeHtml(domain)}</strong><span>${escapeHtml(breadcrumb)}</span></div></div>
+        <div class="serp-title">${fallback(p.title, "previewMissingTitle")}</div>
+        <p>${fallback(p.description, "previewMissingDescription")}</p>
       </article>
-      <article class="preview-card"><h3>${escapeHtml(this.t("previewSocial"))}</h3>
-        <div class="social-image">${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="preview-missing" hidden>${escapeHtml(this.t("previewImageUnavailable"))}</span>` : `<span class="preview-missing">${escapeHtml(p.ogImage ? this.t("previewImageUnavailable") : this.t("previewMissing"))}</span>`}</div>
-        <strong>${missing(p.ogTitle)}</strong><p>${missing(p.ogDescription)}</p><small>${escapeHtml(p.url)}</small>
+      <article class="preview-card preview-social">
+        <div class="preview-card-top"><h3>${escapeHtml(this.t("previewSocial"))}</h3><span class="preview-overline">${escapeHtml(this.t("previewSocialChannel"))}</span></div>
+        <div class="social-share-frame">
+          <div class="social-image">${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="social-placeholder" hidden>${escapeHtml(this.t("previewImageUnavailable"))}</span>` : `<span class="social-placeholder">${escapeHtml(this.t(p.ogImage ? "previewImageUnavailable" : "previewMissingOgImage"))}</span>`}</div>
+          <div class="social-content"><strong>${fallback(p.ogTitle, "previewMissingOgTitle")}</strong><p>${fallback(p.ogDescription, "previewMissingOgDescription")}</p><small>${escapeHtml(domain)}</small></div>
+        </div>
       </article>
-      <article class="preview-card"><h3>${escapeHtml(this.t("previewAi"))}</h3>
-        <p class="preview-quote">${missing(p.excerpt)}</p>
-        <small>${escapeHtml(this.t("previewSchema"))}: ${p.schema.length ? escapeHtml(p.schema.join(", ")) : missing("")}</small>
-        <div class="serp-url">${escapeHtml(p.url)}</div>
+      <article class="preview-card preview-ai">
+        <div class="preview-card-top"><h3>${escapeHtml(this.t("previewAi"))}</h3><span class="ai-answer-badge">✦ ${escapeHtml(this.t("previewAiBadge"))}</span></div>
+        <p class="preview-quote">${fallback(p.excerpt, "previewNoExcerpt")}</p>
+        <div class="ai-card-footer"><small>${escapeHtml(this.t("previewSchema"))}: ${p.schema.length ? escapeHtml(p.schema.join(", ")) : "—"}</small><span class="ai-source-pill"><span class="ai-source-index">[1]</span>${escapeHtml(domain)}</span></div>
       </article>`;
     const image = target.querySelector(".social-image img");
     image?.addEventListener("error", () => {
@@ -1035,6 +1073,15 @@ class SitePulsePage {
     this.bindEvents();
     this.fillInputs(SAMPLES.xylzy);
     this.renderAll();
+    const sharedTarget = readSharedTarget(window.location.search);
+    if (sharedTarget) {
+      const input = document.getElementById("url-input");
+      if (input) input.value = sharedTarget;
+      const focus = new URLSearchParams(window.location.search).get("focus");
+      this.pendingFocus = focus === "crawler" || focus === "llms" ? focus : "";
+      // The URL mode keeps the existing same-origin proxy and CORS fallback behavior.
+      void this.runAuditFromUI();
+    }
   }
 }
 
