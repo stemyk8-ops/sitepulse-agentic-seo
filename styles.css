@@ -1163,7 +1163,33 @@ body > dialog button { margin-right: 8px; }
   border: 1px solid currentColor;
 }
 
+/* Audit appearance cards and crawler traffic lights */
+.preview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.preview-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; background: var(--surface-alt); overflow-wrap: anywhere; }
+.preview-card h3 { margin-bottom: 12px; }
+.preview-card p { margin: 7px 0; color: var(--muted); font-size: 14px; }
+.preview-card small { color: var(--muted); }
+.serp-url { color: #166534; font-size: 12px; overflow-wrap: anywhere; }
+.serp-title { color: #1647a6; font-size: 17px; margin-top: 5px; }
+.preview-warning { display: block; margin-top: 6px; padding: 5px 8px; color: var(--fail); background: var(--fail-bg); border-radius: 5px; font-size: 12px; font-weight: 600; }
+.preview-missing { color: var(--muted); font-style: italic; }
+.preview-quote { color: var(--ink) !important; line-height: 1.7; }
+.social-image { display: grid; place-items: center; min-height: 100px; margin-bottom: 12px; border: 1px dashed var(--border-strong); border-radius: 6px; overflow: hidden; }
+.social-image img { display: block; width: 100%; max-height: 160px; object-fit: cover; }
+.matrix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 10px; margin: 14px 0; }
+.matrix-card { display: flex; gap: 10px; align-items: center; padding: 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
+.matrix-card > div { display: flex; flex-direction: column; min-width: 0; }
+.matrix-owner { font-size: 11px; color: var(--muted); }
+.matrix-status { margin-left: auto; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.matrix-light { width: 14px; height: 14px; flex: none; border-radius: 50%; background: #94a3b8; }
+.matrix-green { background: var(--pass-bg); color: var(--pass); }
+.matrix-green .matrix-light { background: var(--pass); }
+.matrix-red { background: var(--fail-bg); color: var(--fail); }
+.matrix-red .matrix-light { background: var(--fail); }
+.matrix-gray { background: var(--surface-alt); }
+.matrix-details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 @media (max-width: 860px) {
+  .preview-grid { grid-template-columns: 1fr; }
   .samples-list,
   .top-wins-grid,
   .provider-guide-grid,

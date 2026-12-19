@@ -7,7 +7,8 @@ export const AI_CRAWLERS = [
   { name: "GPTBot", owner: "OpenAI / ChatGPT" },
   { name: "ClaudeBot", owner: "Anthropic / Claude" },
   { name: "PerplexityBot", owner: "Perplexity AI" },
-  { name: "Bytespider", owner: "ByteDance / Doubao" }
+  { name: "Bytespider", owner: "ByteDance / Doubao" },
+  { name: "OAI-SearchBot", owner: "OpenAI / ChatGPT Search" }
 ];
 
 function decodeHtml(str) {
@@ -133,6 +134,13 @@ export function extractDocumentData(rawHtml = "") {
     .map((m) => ({ href: decodeHtml(m[1]), text: stripTags(m[2]) }))
     .filter((a) => a.href && a.text && !a.href.startsWith("javascript:"))
     .slice(0, 12);
+  const navLinks = [...html.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/gi)]
+    .flatMap((nav) => [...nav[1].matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)]
+      .map((m) => ({ href: getAttr(m[1], "href") || "", text: stripTags(m[2]) })))
+    .filter((link) => link.href && link.text);
+  const body = (html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i) || ["", html])[1];
+  const firstParagraph = [...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+    .map((m) => stripTags(m[1])).find(Boolean) || "";
 
   return {
     lang,
@@ -155,6 +163,9 @@ export function extractDocumentData(rawHtml = "") {
     jsonLdValidCount: jsonLdParsed.length,
     jsonLdErrors,
     jsonLdTypes: [...new Set(jsonLdTypes)],
+    jsonLdData: jsonLdParsed,
+    firstParagraph,
+    navLinks,
     landmarks,
     ariaCount,
     roleCount,
@@ -165,7 +176,7 @@ export function extractDocumentData(rawHtml = "") {
   };
 }
 
-export function parseRobotsTxt(robotsTxt = "") {
+export function parseRobotsTxt(robotsTxt = "", pageUrl = "/") {
   const raw = String(robotsTxt || "").trim();
   if (!raw) {
     return {
@@ -223,7 +234,9 @@ export function parseRobotsTxt(robotsTxt = "") {
 
   const evaluateBot = (botName) => {
     const target = botName.toLowerCase();
-    const exactGroups = groups.filter((g) => g.agents.includes(target));
+    const matchingAgents = groups.flatMap((g) => g.agents.filter((a) => a !== "*" && target.startsWith(a)));
+    const longestAgent = Math.max(0, ...matchingAgents.map((a) => a.length));
+    const exactGroups = groups.filter((g) => g.agents.some((a) => a !== "*" && a.length === longestAgent && target.startsWith(a)));
     const starGroups = groups.filter((g) => g.agents.includes("*"));
     const applicable = exactGroups.length ? exactGroups : starGroups;
     if (!applicable.length) {
@@ -232,19 +245,19 @@ export function parseRobotsTxt(robotsTxt = "") {
     const rules = applicable.flatMap((g) => g.rules);
     const matchedAgent = exactGroups.length ? botName : "*";
 
-    // RFC 9309: evaluate root path "/" with longest match; Allow wins ties.
+    // Evaluate access to the audited page path; this is not a whole-site access guarantee.
+    let targetPath = "/";
+    try { targetPath = new URL(pageUrl).pathname + new URL(pageUrl).search; } catch { /* use root */ }
     let best = null;
     for (const rule of rules) {
-      if (rule.path === "") continue;
-      if (rule.path === "/" || rule.path === "/*") {
-        const len = rule.path.length;
-        if (!best || len > best.len || (len === best.len && rule.type === "allow")) {
-          best = { ...rule, len };
-        }
-      }
+      if (!rule.path) continue;
+      const escaped = rule.path.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\$$/, "$");
+      if (!new RegExp(`^${escaped}`).test(targetPath)) continue;
+      const len = rule.path.replace(/[*$]/g, "").length;
+      if (!best || len > best.len || (len === best.len && rule.type === "allow")) best = { ...rule, len };
     }
     if (!best) {
-      return { status: "allowed", matchedAgent, matchedRule: "Allow (no root Disallow)" };
+      return { status: "default", matchedAgent: null, matchedRule: null };
     }
     return {
       status: best.type === "disallow" ? "blocked" : "allowed",
@@ -259,6 +272,7 @@ export function parseRobotsTxt(robotsTxt = "") {
 
   return {
     present: true,
+    source: raw,
     sitemaps: [...new Set(sitemaps)],
     wellKnownBlocked,
     crawlers: AI_CRAWLERS.map((bot) => ({
@@ -315,7 +329,7 @@ export function analyzeSite(input = {}) {
   const agentManifestRaw = String(input.agentManifest || "");
 
   const doc = extractDocumentData(html);
-  const robots = parseRobotsTxt(robotsTxt);
+  const robots = parseRobotsTxt(robotsTxt, url);
 
   // Dimension 1: Basic SEO (30%)
   const seoItems = [];
@@ -395,7 +409,7 @@ export function analyzeSite(input = {}) {
   if (!robots.present) {
     geoItems.push(item("geo.robots", "geo", "fail", 35, 0, "AI 爬虫 robots.txt 策略", "AI crawler robots.txt policy", "未检测到 robots.txt，无法显式引导主流 AI 检索与引用爬虫。", "No robots.txt provided to guide AI search crawlers."));
   } else if (blockedBots.length === 0) {
-    geoItems.push(item("geo.robots", "geo", "pass", 35, 1, "AI 爬虫 robots.txt 策略", "AI crawler robots.txt policy", `6 大主流爬虫全部允许访问（${allowedCount}/6）。`, `All 6 major AI/search crawlers allowed (${allowedCount}/6).`));
+    geoItems.push(item("geo.robots", "geo", "pass", 35, 1, "AI 爬虫 robots.txt 策略", "AI crawler robots.txt policy", `${AI_CRAWLERS.length} 个爬虫对当前页面未被拦截（${allowedCount}/${AI_CRAWLERS.length}）。`, `All ${AI_CRAWLERS.length} crawlers not blocked on this page (${allowedCount}/${AI_CRAWLERS.length}).`));
   } else if (allowedCount >= 3) {
     geoItems.push(item("geo.robots", "geo", "warn", 35, 0.55, "AI 爬虫 robots.txt 策略", "AI crawler robots.txt policy", `部分 AI 爬虫被拦截：${blockedBots.join(", ")}。`, `Some AI crawlers blocked: ${blockedBots.join(", ")}.`, blockedBots.join(", ")));
   } else {

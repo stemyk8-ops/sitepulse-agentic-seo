@@ -51,6 +51,7 @@ Allow: /
   assert.equal(byName.GPTBot, "allowed");
   assert.equal(byName.ClaudeBot, "blocked");
   assert.equal(byName.PerplexityBot, "blocked");
+  assert.equal(byName["OAI-SearchBot"], "blocked");
 });
 
 test("extractDocumentData parses JSON-LD types and agent-manifest link", () => {

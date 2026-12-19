@@ -153,6 +153,14 @@
 
     <section class="panel" id="scorecard" aria-label="Health score summary"></section>
 
+    <section class="panel" id="display-preview-section" aria-labelledby="display-preview-heading" hidden>
+      <div class="section-head"><div>
+        <h2 id="display-preview-heading" data-i18n="previewTitle">搜索与 AI 展示预览</h2>
+        <p class="section-sub" data-i18n="previewNote">仅按抓取内容模拟，实际搜索摘要、社交封面和 AI 引用不受本站控制。</p>
+      </div></div>
+      <div id="display-preview" class="preview-grid"></div>
+    </section>
+
     <section class="panel top-wins-panel" id="top-wins-section" aria-labelledby="top-wins-heading">
       <div class="section-head">
         <div>
@@ -164,14 +172,16 @@
       <div id="top-wins-list" class="top-wins-grid"></div>
     </section>
 
-    <section class="panel" aria-labelledby="crawler-heading">
+    <section class="panel" id="crawler-matrix-section" aria-labelledby="crawler-heading" hidden>
       <div class="section-head">
         <div>
-          <h2 id="crawler-heading" data-i18n="crawlerTitle">主流 AI 爬虫访问规则</h2>
+          <h2 id="crawler-heading" data-i18n="crawlerTitle">AI 爬虫红绿灯放行矩阵</h2>
           <p class="section-sub" id="crawler-lead-beginner" data-i18n="crawlerLeadBeginner">这就是网站的「门卫名单」：决定了谷歌、微软、ChatGPT、Claude、Perplexity、字节豆包等机器人能不能进门收录你。</p>
         </div>
       </div>
-      <div class="table-wrap">
+      <p class="section-sub" data-i18n="crawlerScope">仅表示当前被测 URL 的 robots.txt 文本匹配；未提供文件时无法判断，并不等于爬虫实际抓取或索引。</p>
+      <div id="crawler-matrix" class="matrix-grid"></div>
+      <details class="matrix-details"><summary data-i18n="crawlerDetails">查看匹配规则明细</summary><div class="table-wrap">
         <table class="crawler-table">
           <thead>
             <tr>
@@ -183,7 +193,7 @@
           </thead>
           <tbody id="crawler-tbody"></tbody>
         </table>
-      </div>
+      </div></details>
     </section>
 
     <section class="panel" aria-labelledby="findings-heading">
@@ -197,6 +207,25 @@
         </div>
       </div>
       <div id="findings-list" class="findings-list"></div>
+    </section>
+
+    <section class="panel" id="download-fixes-section" aria-labelledby="download-fixes-heading" hidden>
+      <div class="section-head"><div>
+        <h2 id="download-fixes-heading" data-i18n="downloadFixTitle">一键生成修复文件</h2>
+        <p class="section-sub" data-i18n="downloadFixNote">来自本次抓取；robots.txt 保留原有规则。下载后先人工核对再部署，llms.txt 并非 Google 收录要求。</p>
+      </div></div>
+      <div class="fix-toolbar">
+        <div class="tabs" role="tablist" aria-label="Generated files">
+          <button type="button" role="tab" data-download-tab="llmsTxt" aria-selected="true" class="active">llms.txt</button>
+          <button type="button" role="tab" data-download-tab="robotsTxt" aria-selected="false">robots.txt</button>
+          <button type="button" role="tab" data-download-tab="jsonLd" aria-selected="false">WebSite JSON-LD</button>
+        </div>
+        <div class="fix-actions">
+          <button type="button" class="btn-secondary" id="copy-download-btn" data-i18n="copyBtn">复制代码</button>
+          <button type="button" class="btn-primary" id="download-fix-btn" data-i18n="downloadBtn">下载文件</button>
+        </div>
+      </div>
+      <pre class="code-viewer"><code id="download-fix-output"></code></pre>
     </section>
 
     <section id="fixes-section" class="panel" aria-labelledby="fixes-heading">

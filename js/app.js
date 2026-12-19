@@ -1,6 +1,7 @@
 import { I18N } from "./i18n.js";
 import { SAMPLES, SAMPLE_LIST } from "./samples.js";
 import { analyzeSite } from "./audit-engine.js";
+import { buildDisplayPreview, generateDownloadFiles } from "./preview-tools.js";
 import { generateFixBundle, buildMarkdownReport } from "./fix-generator.js";
 import { answerLocally } from "./local-agent.js";
 import { BEGINNER_DIMENSIONS, getBeginnerMeta, getTopQuickWins, buildAiFixPrompt } from "./beginner-guide.js";
@@ -95,6 +96,8 @@ class SitePulsePage {
     this.activeSampleId = "xylzy";
     this.activeFilter = "all";
     this.activeFixTab = "headTags";
+    this.activeDownloadTab = "llmsTxt";
+    this.hasAudited = false;
     this.version = 0;
     this.lastExport = null;
     this.report = null;
@@ -180,6 +183,7 @@ class SitePulsePage {
       };
     }
     this.activeSampleId = sample.id;
+    this.hasAudited = true;
     this.fetchNotice = null;
     this.report = analyzeSite(sample);
     this.fixes = generateFixBundle(this.report);
@@ -210,6 +214,7 @@ class SitePulsePage {
       agentManifest: String(args.agentManifest || "")
     };
     this.activeSampleId = "custom";
+    this.hasAudited = true;
     this.fetchNotice = null;
     this.report = analyzeSite(payload);
     this.fixes = generateFixBundle(this.report);
@@ -565,6 +570,24 @@ class SitePulsePage {
       });
     });
 
+    document.querySelectorAll("[data-download-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.activeDownloadTab = btn.dataset.downloadTab;
+        this.renderDownloadFixes();
+      });
+    });
+    document.getElementById("copy-download-btn")?.addEventListener("click", (e) => {
+      const files = generateDownloadFiles(this.report);
+      if (files) void this.copyText(files[this.activeDownloadTab], e.currentTarget);
+    });
+    document.getElementById("download-fix-btn")?.addEventListener("click", () => {
+      const files = generateDownloadFiles(this.report);
+      if (!files) return;
+      const filenames = { llmsTxt: "llms.txt", robotsTxt: "robots.txt", jsonLd: "website-jsonld.html" };
+      downloadTextFile(filenames[this.activeDownloadTab], files[this.activeDownloadTab],
+        this.activeDownloadTab === "jsonLd" ? "text/html;charset=utf-8" : "text/plain;charset=utf-8");
+    });
+
     // Copy buttons
     document.getElementById("copy-fix-btn")?.addEventListener("click", (e) => {
       if (!this.fixes) return;
@@ -747,6 +770,19 @@ class SitePulsePage {
   }
 
   renderCrawlers() {
+    const matrix = document.getElementById("crawler-matrix");
+    if (matrix && this.report && this.hasAudited) {
+      matrix.innerHTML = this.report.robots.crawlers.map((c) => {
+        const kind = !this.report.robots.present ? "unknown" : c.status;
+        const labels = { blocked: this.t("crawlerBlocked"), allowed: this.t("crawlerAllowed"), default: this.t("crawlerDefault"), unknown: this.t("crawlerUnknown") };
+        const colors = { blocked: "red", allowed: "green", default: "gray", unknown: "gray" };
+        return `<article class="matrix-card matrix-${colors[kind]}">
+          <span class="matrix-light" aria-hidden="true"></span>
+          <div><strong>${escapeHtml(c.name)}</strong><span class="matrix-owner">${escapeHtml(c.owner)}</span></div>
+          <span class="matrix-status">${escapeHtml(labels[kind])}</span>
+        </article>`;
+      }).join("");
+    }
     const tbody = document.getElementById("crawler-tbody");
     if (!tbody || !this.report) return;
     tbody.innerHTML = this.report.robots.crawlers.map((c) => {
@@ -758,7 +794,7 @@ class SitePulsePage {
             : c.status === "default"
               ? this.t("crawlerDefault")
               : this.t("crawlerUnknown");
-      const tone = c.status === "blocked" ? "fail" : c.status === "unknown" ? "warn" : "pass";
+      const tone = c.status === "blocked" ? "fail" : c.status === "allowed" ? "pass" : "warn";
       return `
         <tr>
           <td class="mono">${escapeHtml(c.name)}</td>
@@ -768,6 +804,64 @@ class SitePulsePage {
         </tr>
       `;
     }).join("");
+  }
+
+  renderDisplayPreview() {
+    const section = document.getElementById("display-preview-section");
+    const target = document.getElementById("display-preview");
+    if (!section || !target) return;
+    section.hidden = !this.hasAudited;
+    if (!this.hasAudited || !this.report) return;
+    const p = buildDisplayPreview(this.report);
+    const missing = (value) => value ? escapeHtml(value) : `<span class="preview-missing">${escapeHtml(this.t("previewMissing"))}</span>`;
+    const lengthWarning = (long, text) => long ? `<span class="preview-warning">${escapeHtml(text)}</span>` : "";
+    let imageUrl = "";
+    try {
+      const parsed = new URL(p.ogImage, p.url);
+      if (/^https?:$/.test(parsed.protocol) && !/\.(?:example|invalid|test)$/i.test(parsed.hostname)) imageUrl = parsed.href;
+    } catch { /* show placeholder */ }
+    target.innerHTML = `
+      <article class="preview-card"><h3>${escapeHtml(this.t("previewSerp"))}</h3>
+        <div class="serp-url">${escapeHtml(p.url)}</div>
+        <div class="serp-title">${missing(p.title)}</div>
+        <p>${missing(p.description)}</p>
+        ${lengthWarning(p.titleLong, this.t("previewTitleLong"))}
+        ${lengthWarning(p.descriptionLong, this.t("previewDescriptionLong"))}
+      </article>
+      <article class="preview-card"><h3>${escapeHtml(this.t("previewSocial"))}</h3>
+        <div class="social-image">${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="preview-missing" hidden>${escapeHtml(this.t("previewImageUnavailable"))}</span>` : `<span class="preview-missing">${escapeHtml(p.ogImage ? this.t("previewImageUnavailable") : this.t("previewMissing"))}</span>`}</div>
+        <strong>${missing(p.ogTitle)}</strong><p>${missing(p.ogDescription)}</p><small>${escapeHtml(p.url)}</small>
+      </article>
+      <article class="preview-card"><h3>${escapeHtml(this.t("previewAi"))}</h3>
+        <p class="preview-quote">${missing(p.excerpt)}</p>
+        <small>${escapeHtml(this.t("previewSchema"))}: ${p.schema.length ? escapeHtml(p.schema.join(", ")) : missing("")}</small>
+        <div class="serp-url">${escapeHtml(p.url)}</div>
+      </article>`;
+    const image = target.querySelector(".social-image img");
+    image?.addEventListener("error", () => {
+      image.hidden = true;
+      const warning = image.nextElementSibling;
+      if (warning) warning.hidden = false;
+    });
+  }
+
+  renderDownloadFixes() {
+    const section = document.getElementById("download-fixes-section");
+    const code = document.getElementById("download-fix-output");
+    if (!section || !code) return;
+    section.hidden = !this.hasAudited;
+    if (!this.hasAudited || !this.report) return;
+    const files = generateDownloadFiles(this.report);
+    const downloadBtn = document.getElementById("download-fix-btn");
+    const copyBtn = document.getElementById("copy-download-btn");
+    if (downloadBtn) downloadBtn.disabled = !files;
+    if (copyBtn) copyBtn.disabled = !files;
+    document.querySelectorAll("[data-download-tab]").forEach((btn) => {
+      const active = btn.dataset.downloadTab === this.activeDownloadTab;
+      btn.setAttribute("aria-selected", String(active));
+      btn.classList.toggle("active", active);
+    });
+    code.textContent = files?.[this.activeDownloadTab] || this.t("downloadInvalidUrl");
   }
 
   renderTopWins() {
@@ -924,9 +1018,13 @@ class SitePulsePage {
     this.renderInputMode();
     this.renderFetchNotice();
     this.renderScorecard();
+    this.renderDisplayPreview();
     this.renderTopWins();
+    const matrixSection = document.getElementById("crawler-matrix-section");
+    if (matrixSection) matrixSection.hidden = !this.hasAudited;
     this.renderCrawlers();
     this.renderFindings();
+    this.renderDownloadFixes();
     this.renderFixPack();
     this.renderLocalChat();
     this.renderProviderGuide();
