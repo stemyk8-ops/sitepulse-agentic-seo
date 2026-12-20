@@ -300,3 +300,51 @@ export const I18N = {
     findingsTitleBeginner: "Plain-English Diagnostic Details"
   }
 };
+
+export const LANG_STORAGE_KEY = "sitepulse_lang";
+
+export function normalizeLanguage(value) {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if (normalized === "zh" || normalized === "en") return normalized;
+  return null;
+}
+
+export function getSavedLanguage(storage = typeof localStorage !== "undefined" ? localStorage : null) {
+  if (!storage || typeof storage.getItem !== "function") return null;
+  try {
+    return normalizeLanguage(storage.getItem(LANG_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function saveLanguagePreference(lang, storage = typeof localStorage !== "undefined" ? localStorage : null) {
+  const normalized = normalizeLanguage(lang);
+  if (!normalized || !storage || typeof storage.setItem !== "function") return false;
+  try {
+    storage.setItem(LANG_STORAGE_KEY, normalized);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function resolveInitialLanguage({
+  search = typeof location !== "undefined" ? location.search : "",
+  storage = typeof localStorage !== "undefined" ? localStorage : null,
+  navigatorLanguage = typeof navigator !== "undefined" ? navigator.language : ""
+} = {}) {
+  // Priority: URL ?lang=en/?lang=zh > saved localStorage > navigator.language (zh* -> zh, else en)
+  try {
+    const queryLang = normalizeLanguage(new URLSearchParams(search).get("lang"));
+    if (queryLang) return queryLang;
+  } catch {
+    // Ignore malformed query strings and fall through.
+  }
+
+  const savedLang = getSavedLanguage(storage);
+  if (savedLang) return savedLang;
+
+  const navLang = String(navigatorLanguage ?? "").trim().toLowerCase();
+  return navLang.startsWith("zh") ? "zh" : "en";
+}

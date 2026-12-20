@@ -1,4 +1,6 @@
 // Small static doorway: reuses the main workbench through a URL parameter.
+import { resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
+
 const isCrawler = location.pathname.includes("/ai-crawler/");
 const COPY = {
   zh: {
@@ -38,15 +40,32 @@ const COPY = {
     backLink: "Open the full SEO + GEO audit →"
   }
 };
-let lang = navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
-const params = new URLSearchParams(location.search);
-if (params.get("lang") === "zh" || params.get("lang") === "en") lang = params.get("lang");
-const t = COPY[lang];
-document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-document.title = `${t.title} | ${lang === "zh" ? "小月亮 SEO 体检" : "MoonLens SEO"}`;
-for (const el of document.querySelectorAll("[data-entry-i18n]")) el.textContent = t[el.dataset.entryI18n];
-const steps = document.getElementById("entry-steps");
-steps.replaceChildren(...t.steps.map((text) => { const item = document.createElement("li"); item.textContent = text; return item; }));
+let lang = resolveInitialLanguage();
+
+function applyLanguage(nextLang, { persist = false } = {}) {
+  lang = nextLang === "en" ? "en" : "zh";
+  if (persist) saveLanguagePreference(lang);
+  const t = COPY[lang];
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = `${t.title} | ${lang === "zh" ? "小月亮 SEO 体检" : "MoonLens SEO"}`;
+  for (const el of document.querySelectorAll("[data-entry-i18n]")) el.textContent = t[el.dataset.entryI18n];
+  const steps = document.getElementById("entry-steps");
+  if (steps) {
+    steps.replaceChildren(...t.steps.map((text) => { const item = document.createElement("li"); item.textContent = text; return item; }));
+  }
+  for (const btn of document.querySelectorAll("[data-lang-btn]")) {
+    const active = btn.dataset.langBtn === lang;
+    btn.setAttribute("aria-pressed", String(active));
+    btn.classList.toggle("active", active);
+  }
+  const input = document.getElementById("entry-url");
+  if (input) input.setCustomValidity("");
+}
+
+applyLanguage(lang);
+for (const btn of document.querySelectorAll("[data-lang-btn]")) {
+  btn.addEventListener("click", () => applyLanguage(btn.dataset.langBtn, { persist: true }));
+}
 const form = document.getElementById("entry-form");
 form.addEventListener("submit", (event) => {
   event.preventDefault();

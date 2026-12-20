@@ -1,4 +1,4 @@
-import { I18N } from "./i18n.js";
+import { I18N, resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
 import { SAMPLES, SAMPLE_LIST } from "./samples.js";
 import { analyzeSite } from "./audit-engine.js";
 import { buildDisplayPreview, generateDownloadFiles } from "./preview-tools.js";
@@ -319,8 +319,11 @@ class SitePulsePage {
     setVal("manifest-input", data.agentManifest);
   }
 
-  setLanguage(lang) {
+  setLanguage(lang, { persist = false } = {}) {
     this.lang = lang === "en" ? "en" : "zh";
+    if (persist) {
+      saveLanguagePreference(this.lang);
+    }
     if (typeof document !== "undefined") {
       document.documentElement.lang = this.lang === "zh" ? "zh-CN" : "en";
       this.localMessages = [];
@@ -522,7 +525,7 @@ class SitePulsePage {
 
     // Language toggle
     document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
-      btn.addEventListener("click", () => this.setLanguage(btn.dataset.langBtn));
+      btn.addEventListener("click", () => this.setLanguage(btn.dataset.langBtn, { persist: true }));
     });
 
     // Beginner / Pro view mode toggle
@@ -1070,6 +1073,8 @@ class SitePulsePage {
 
   init() {
     if (typeof document === "undefined") return;
+    this.lang = resolveInitialLanguage();
+    document.documentElement.lang = this.lang === "zh" ? "zh-CN" : "en";
     this.bindEvents();
     this.fillInputs(SAMPLES.xylzy);
     this.renderAll();
