@@ -348,3 +348,94 @@ export function resolveInitialLanguage({
   const navLang = String(navigatorLanguage ?? "").trim().toLowerCase();
   return navLang.startsWith("zh") ? "zh" : "en";
 }
+
+export const ENTRY_FAQ = {
+  llms: {
+    zh: {
+      title: "常见问题（FAQ）",
+      items: [
+        {
+          q: "什么是 llms.txt，它有什么作用？",
+          a: "llms.txt 是一种社区提出的纯文本 Markdown 索引文件，用简洁的标题、简介和核心链接向大语言模型（LLM）与 AI 助手概括网站内容，方便 AI 更快理解站点结构并引用关键页面。注意它并非 Google 搜索收录的强制要求。"
+        },
+        {
+          q: "llms.txt 应该放在网站根目录哪里？",
+          a: "应放在网站根目录下，确保可通过 https://你的域名/llms.txt 直接访问，并建议返回 text/plain; charset=utf-8。如果是子目录项目，通常只对域名根目录下的 /llms.txt 进行自动发现。"
+        },
+        {
+          q: "llms.txt 和 robots.txt 有什么区别？",
+          a: "robots.txt 负责“准入控制”，告诉搜索和 AI 爬虫哪些路径允许或禁止抓取；llms.txt 负责“内容导航”，用 Markdown 介绍网站定位与重点页面链接。两者互补，llms.txt 不能替代 robots.txt 或 sitemap.xml。"
+        },
+        {
+          q: "如何免费在线生成和校验 llms.txt？",
+          a: "在本页输入完整网站网址并点击“生成并预览 llms.txt”，系统会跳转主工作台抓取公开 HTML（无法抓取时可改用粘贴 HTML 模式），按真实标题、简介与导航链接生成可预览、复制和下载的 llms.txt。部署前请人工核对链接，上线后也可再次体检校验是否能正常访问与被识别。"
+        }
+      ]
+    },
+    en: {
+      title: "Frequently Asked Questions (FAQ)",
+      items: [
+        {
+          q: "What is llms.txt and what does it do?",
+          a: "llms.txt is a community-proposed plain-text Markdown index that summarizes a site's title, description, and key links so LLMs and AI assistants can understand your structure and cite important pages more easily. It is not a Google indexing requirement."
+        },
+        {
+          q: "Where should llms.txt be placed on a website?",
+          a: "Place it at the root of your domain so it is directly reachable at https://yourdomain.com/llms.txt, ideally served as text/plain; charset=utf-8. Automated tools and AI assistants normally look for /llms.txt at the domain root."
+        },
+        {
+          q: "What is the difference between llms.txt and robots.txt?",
+          a: "robots.txt handles access control by telling search and AI crawlers which paths they may or may not crawl. llms.txt serves as a content guide in Markdown highlighting your site overview and priority links. They complement each other, and llms.txt does not replace robots.txt or sitemap.xml."
+        },
+        {
+          q: "How can I generate and validate llms.txt online for free?",
+          a: "Enter your full website URL on this page and click \"Generate and preview llms.txt\". The workbench fetches your public HTML (or lets you paste HTML if fetching is blocked) and builds a copyable, downloadable llms.txt from your real title, description, and navigation links. Review the links before deploying to your root, then rerun the audit to verify it is detected."
+        }
+      ]
+    }
+  },
+  crawler: {
+    zh: {
+      title: "常见问题（FAQ）",
+      items: [
+        {
+          q: "如何检查网站有没有误拦 GPTBot、ClaudeBot、DeepSeek、豆包等 AI 爬虫？",
+          a: "在本页输入被测网页网址，即可根据该站 robots.txt 规则生成红绿灯结果：当前工具会自动匹配 Googlebot、Bingbot、GPTBot、ClaudeBot、PerplexityBot、Bytespider（字节/豆包）和 OAI-SearchBot 七类常见爬虫；如果站点单独针对 DeepSeek 等其他 User-agent 写了规则，也可展开“查看匹配规则明细”或在主工作台粘贴完整 robots.txt 人工核对。"
+        },
+        {
+          q: "robots.txt 怎么配置才能放行 AI 搜索引擎？",
+          a: "在网站根目录的 robots.txt 中，为需要放行的搜索与 AI 检索爬虫添加 User-agent 和 Allow: / 规则（例如 Googlebot、Bingbot、OAI-SearchBot、PerplexityBot 等），并确保没有被 User-agent: * 下的全局 Disallow: / 误拦。同时检查服务器防火墙、CDN 或 WAF 是否拦截了合法爬虫请求。"
+        },
+        {
+          q: "阻止 AI 训练爬虫会影响 AI 搜索引用吗？",
+          a: "取决于你拦截的是哪类爬虫。部分平台将“模型训练爬虫”与“搜索引用爬虫”分开（例如 OpenAI 区分了用于训练的 GPTBot 和用于搜索引用的 OAI-SearchBot），只拦截训练爬虫通常不一定阻断搜索引用；但如果直接拦截搜索引用爬虫或用通配符禁止全站抓取，则会明显影响 AI 搜索收录与引用。"
+        },
+        {
+          q: "修改 robots.txt 后多久生效？",
+          a: "robots.txt 生效时间取决于各类爬虫重新抓取该文件的频率与服务器缓存策略。以 Googlebot 为例，通常在几小时到 24 小时内重新读取并应用新规则（也可在 Google Search Console 中请求重新抓取），而其他搜索与 AI 爬虫的更新周期各不相同。"
+        }
+      ]
+    },
+    en: {
+      title: "Frequently Asked Questions (FAQ)",
+      items: [
+        {
+          q: "How can I check if my site accidentally blocks AI crawlers like GPTBot, ClaudeBot, DeepSeek, or Doubao?",
+          a: "Enter the page URL above to inspect its robots.txt rules with traffic lights. This tool matches seven common crawlers automatically: Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot, Bytespider (ByteDance/Doubao), and OAI-SearchBot. If you also declare rules for other User-agents such as DeepSeek, review your full robots.txt in the workbench to confirm nothing is blocked unintentionally."
+        },
+        {
+          q: "How should I configure robots.txt to allow AI search engines?",
+          a: "In your root robots.txt, add User-agent blocks with Allow: / for the search and AI retrieval bots you want to allow (such as Googlebot, Bingbot, OAI-SearchBot, and PerplexityBot), and make sure no broad Disallow: / under User-agent: * overrides them. Also verify that your firewall, CDN, or WAF is not blocking legitimate crawler requests."
+        },
+        {
+          q: "Does blocking AI training crawlers hurt AI search citations?",
+          a: "It depends on which bots you block. Some platforms separate model training crawlers from search retrieval crawlers (for example, OpenAI distinguishes GPTBot for training from OAI-SearchBot for search citations), so blocking only training bots does not necessarily block citations. However, blocking search crawlers directly or disallowing all bots will reduce visibility and citations in AI search."
+        },
+        {
+          q: "How long does it take for robots.txt changes to take effect?",
+          a: "Changes take effect once each crawler refetches your robots.txt file, which depends on crawl frequency and caching headers. Major crawlers like Googlebot typically pick up updates within a few hours to 24 hours (you can also request a refresh in Google Search Console), while other search and AI bots update on their own schedules."
+        }
+      ]
+    }
+  }
+};

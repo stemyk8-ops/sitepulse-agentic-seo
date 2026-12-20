@@ -1,5 +1,5 @@
 // Small static doorway: reuses the main workbench through a URL parameter.
-import { resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
+import { ENTRY_FAQ, resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
 
 const isCrawler = location.pathname.includes("/ai-crawler/");
 const COPY = {
@@ -40,6 +40,21 @@ const COPY = {
     backLink: "Open the full SEO + GEO audit →"
   }
 };
+function buildFaqJsonLd(items) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.a
+      }
+    }))
+  };
+}
+
 let lang = resolveInitialLanguage();
 
 function applyLanguage(nextLang, { persist = false } = {}) {
@@ -52,6 +67,27 @@ function applyLanguage(nextLang, { persist = false } = {}) {
   const steps = document.getElementById("entry-steps");
   if (steps) {
     steps.replaceChildren(...t.steps.map((text) => { const item = document.createElement("li"); item.textContent = text; return item; }));
+  }
+  const faq = ENTRY_FAQ[isCrawler ? "crawler" : "llms"][lang];
+  const faqHeading = document.getElementById("entry-faq-heading");
+  const faqList = document.getElementById("entry-faq-list");
+  if (faqHeading) faqHeading.textContent = faq.title;
+  if (faqList) {
+    faqList.replaceChildren(...faq.items.map((item, idx) => {
+      const details = document.createElement("details");
+      details.className = "faq-item";
+      if (idx === 0) details.open = true;
+      const summary = document.createElement("summary");
+      summary.textContent = item.q;
+      const answer = document.createElement("p");
+      answer.textContent = item.a;
+      details.append(summary, answer);
+      return details;
+    }));
+  }
+  const faqJsonLd = document.getElementById("faq-jsonld");
+  if (faqJsonLd) {
+    faqJsonLd.textContent = JSON.stringify(buildFaqJsonLd(faq.items), null, 2);
   }
   for (const btn of document.querySelectorAll("[data-lang-btn]")) {
     const active = btn.dataset.langBtn === lang;

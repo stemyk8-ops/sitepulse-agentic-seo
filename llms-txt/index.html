@@ -8,6 +8,46 @@
   <link rel="canonical" href="https://seo.xylzy.top/llms-txt/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
+  <script id="faq-jsonld" type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "什么是 llms.txt，它有什么作用？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "llms.txt 是一种社区提出的纯文本 Markdown 索引文件，用简洁的标题、简介和核心链接向大语言模型（LLM）与 AI 助手概括网站内容，方便 AI 更快理解站点结构并引用关键页面。注意它并非 Google 搜索收录的强制要求。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "llms.txt 应该放在网站根目录哪里？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "应放在网站根目录下，确保可通过 https://你的域名/llms.txt 直接访问，并建议返回 text/plain; charset=utf-8。如果是子目录项目，通常只对域名根目录下的 /llms.txt 进行自动发现。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "llms.txt 和 robots.txt 有什么区别？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "robots.txt 负责“准入控制”，告诉搜索和 AI 爬虫哪些路径允许或禁止抓取；llms.txt 负责“内容导航”，用 Markdown 介绍网站定位与重点页面链接。两者互补，llms.txt 不能替代 robots.txt 或 sitemap.xml。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "如何免费在线生成和校验 llms.txt？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "在本页输入完整网站网址并点击“生成并预览 llms.txt”，系统会跳转主工作台抓取公开 HTML（无法抓取时可改用粘贴 HTML 模式），按真实标题、简介与导航链接生成可预览、复制和下载的 llms.txt。部署前请人工核对链接，上线后也可再次体检校验是否能正常访问与被识别。"
+        }
+      }
+    ]
+  }
+  </script>
   <script type="module" src="../js/entry-page.js"></script>
 </head>
 <body>
@@ -46,6 +86,27 @@
       <h2 data-entry-i18n="stepsTitle">怎么使用</h2>
       <ol id="entry-steps"><li>输入完整网址，点击生成。</li><li>在体检页查看「一键生成修复文件」中的 llms.txt。</li><li>核对内容后复制或下载，部署到自己的网站根目录。</li></ol>
       <a href="../" data-entry-i18n="backLink">直接打开完整 SEO + GEO 体检 →</a>
+    </section>
+    <section class="panel entry-faq" id="entry-faq" aria-labelledby="entry-faq-heading">
+      <h2 id="entry-faq-heading">常见问题（FAQ）</h2>
+      <div class="faq-list" id="entry-faq-list">
+        <details class="faq-item" open>
+          <summary>什么是 llms.txt，它有什么作用？</summary>
+          <p>llms.txt 是一种社区提出的纯文本 Markdown 索引文件，用简洁的标题、简介和核心链接向大语言模型（LLM）与 AI 助手概括网站内容，方便 AI 更快理解站点结构并引用关键页面。注意它并非 Google 搜索收录的强制要求。</p>
+        </details>
+        <details class="faq-item">
+          <summary>llms.txt 应该放在网站根目录哪里？</summary>
+          <p>应放在网站根目录下，确保可通过 https://你的域名/llms.txt 直接访问，并建议返回 text/plain; charset=utf-8。如果是子目录项目，通常只对域名根目录下的 /llms.txt 进行自动发现。</p>
+        </details>
+        <details class="faq-item">
+          <summary>llms.txt 和 robots.txt 有什么区别？</summary>
+          <p>robots.txt 负责“准入控制”，告诉搜索和 AI 爬虫哪些路径允许或禁止抓取；llms.txt 负责“内容导航”，用 Markdown 介绍网站定位与重点页面链接。两者互补，llms.txt 不能替代 robots.txt 或 sitemap.xml。</p>
+        </details>
+        <details class="faq-item">
+          <summary>如何免费在线生成和校验 llms.txt？</summary>
+          <p>在本页输入完整网站网址并点击“生成并预览 llms.txt”，系统会跳转主工作台抓取公开 HTML（无法抓取时可改用粘贴 HTML 模式），按真实标题、简介与导航链接生成可预览、复制和下载的 llms.txt。部署前请人工核对链接，上线后也可再次体检校验是否能正常访问与被识别。</p>
+        </details>
+      </div>
     </section>
   </main>
   <footer class="site-footer entry-footer">
