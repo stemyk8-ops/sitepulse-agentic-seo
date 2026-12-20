@@ -2,6 +2,8 @@
 const isCrawler = location.pathname.includes("/ai-crawler/");
 const COPY = {
   zh: {
+    crumbParent: "🌙 小月亮百宝箱",
+    crumbCurrent: "SEO 体检",
     back: "← 返回体检首页", urlLabel: isCrawler ? "被测网页网址" : "网站网址",
     title: isCrawler ? "AI 爬虫 robots.txt 红绿灯检测" : "llms.txt 在线生成器",
     lead: isCrawler
@@ -18,6 +20,8 @@ const COPY = {
     backLink: "直接打开完整 SEO + GEO 体检 →"
   },
   en: {
+    crumbParent: "🌙 Moonlight Toolbox",
+    crumbCurrent: "MoonLens SEO",
     back: "← Back to audit", urlLabel: isCrawler ? "Page URL to check" : "Website URL",
     title: isCrawler ? "AI Crawler robots.txt Traffic Lights" : "llms.txt Online Generator",
     lead: isCrawler

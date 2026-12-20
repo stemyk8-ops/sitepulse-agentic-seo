@@ -2,6 +2,8 @@
 
 > Free website SEO, AI GEO, and Agentic Web diagnostic workbench implementing Worldwide Agentic Web MVP Profile 0.3.
 
+> Ecosystem: `seo.xylzy.top` belongs to [xylzy.top (Moonlight Toolbox / 小月亮百宝箱)](https://xylzy.top/) — the official SEO, AI GEO, and Agentic Web audit tool in the Moonlight Toolbox family.
+
 ## Core Capabilities
 - Deterministic 4-dimension scoring (Basic SEO, AI GEO Readiness, Structured Data & Semantics, Agentic Web Conformance).
 - Dual-mode input supporting URL checks with CORS guidance and direct HTML source pasting.

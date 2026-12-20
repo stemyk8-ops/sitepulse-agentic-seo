@@ -1,5 +1,7 @@
 export const I18N = {
   zh: {
+    crumbParent: "🌙 小月亮百宝箱",
+    crumbCurrent: "SEO 体检",
     brand: "小月亮 SEO 体检",
     brandSub: "小月亮百宝箱 · 免费网站 SEO & AI 收录诊断",
     navAudit: "体检工作台",
@@ -148,6 +150,8 @@ export const I18N = {
     findingsTitleBeginner: "大白话体检明细（全部检查项）"
   },
   en: {
+    crumbParent: "🌙 Moonlight Toolbox",
+    crumbCurrent: "MoonLens SEO",
     brand: "MoonLens SEO",
     brandSub: "Free Website SEO & AI GEO Audit",
     navAudit: "Audit Workbench",
