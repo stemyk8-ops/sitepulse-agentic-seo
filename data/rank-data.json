@@ -1,0 +1,661 @@
+{
+  "generatedAt": "2026-12-21T10:40:27.745Z",
+  "methodology": {
+    "robotsReadablePoints": 20,
+    "llmsAvailablePoints": 30,
+    "crawlerPointsPerBot": {
+      "Allow": 10,
+      "Default": 8,
+      "Partial": 6,
+      "Unknown": 0,
+      "Disallow": 0
+    },
+    "bots": [
+      "GPTBot",
+      "ClaudeBot",
+      "PerplexityBot",
+      "Bytespider",
+      "OAI-SearchBot"
+    ]
+  },
+  "summary": {
+    "totalSites": 30,
+    "globalSites": 15,
+    "cnSites": 15,
+    "robotsReadableCount": 29,
+    "llmsAvailableCount": 9,
+    "aiBlockedCount": 2
+  },
+  "sites": [
+    {
+      "rank": 1,
+      "domain": "supabase.com",
+      "nameZh": "Supabase",
+      "nameEn": "Supabase",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 99342,
+      "crawlers": {
+        "GPTBot": "Allow",
+        "ClaudeBot": "Allow",
+        "PerplexityBot": "Allow",
+        "Bytespider": "Allow",
+        "OAI-SearchBot": "Allow"
+      },
+      "hasAiBlock": false,
+      "score": 100
+    },
+    {
+      "rank": 2,
+      "domain": "www.cloudflare.com",
+      "nameZh": "Cloudflare",
+      "nameEn": "Cloudflare",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 17173,
+      "crawlers": {
+        "GPTBot": "Allow",
+        "ClaudeBot": "Allow",
+        "PerplexityBot": "Allow",
+        "Bytespider": "Allow",
+        "OAI-SearchBot": "Allow"
+      },
+      "hasAiBlock": false,
+      "score": 100
+    },
+    {
+      "rank": 3,
+      "domain": "docs.stripe.com",
+      "nameZh": "Stripe Docs",
+      "nameEn": "Stripe Docs",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 101053,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 80
+    },
+    {
+      "rank": 4,
+      "domain": "substack.com",
+      "nameZh": "Substack",
+      "nameEn": "Substack",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 21281,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 80
+    },
+    {
+      "rank": 5,
+      "domain": "vercel.com",
+      "nameZh": "Vercel",
+      "nameEn": "Vercel",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 15689,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 80
+    },
+    {
+      "rank": 6,
+      "domain": "www.bilibili.com",
+      "nameZh": "哔哩哔哩",
+      "nameEn": "Bilibili",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 10994,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 80
+    },
+    {
+      "rank": 7,
+      "domain": "www.oschina.net",
+      "nameZh": "开源中国",
+      "nameEn": "OSCHINA",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 1940,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 80
+    },
+    {
+      "rank": 8,
+      "domain": "www.producthunt.com",
+      "nameZh": "Product Hunt",
+      "nameEn": "Product Hunt",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 8877,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 80
+    },
+    {
+      "rank": 9,
+      "domain": "github.com",
+      "nameZh": "GitHub",
+      "nameEn": "GitHub",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 200,
+      "llmsAvailable": true,
+      "llmsBytes": 28658,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Disallow",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": true,
+      "score": 74
+    },
+    {
+      "rank": 10,
+      "domain": "chatglm.cn",
+      "nameZh": "智谱清言",
+      "nameEn": "ChatGLM",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Allow",
+        "ClaudeBot": "Allow",
+        "PerplexityBot": "Allow",
+        "Bytespider": "Allow",
+        "OAI-SearchBot": "Allow"
+      },
+      "hasAiBlock": false,
+      "score": 70
+    },
+    {
+      "rank": 11,
+      "domain": "huggingface.co",
+      "nameZh": "Hugging Face",
+      "nameEn": "Hugging Face",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Allow",
+        "ClaudeBot": "Allow",
+        "PerplexityBot": "Allow",
+        "Bytespider": "Allow",
+        "OAI-SearchBot": "Allow"
+      },
+      "hasAiBlock": false,
+      "score": 70
+    },
+    {
+      "rank": 12,
+      "domain": "www.anthropic.com",
+      "nameZh": "Anthropic",
+      "nameEn": "Anthropic",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Allow",
+        "ClaudeBot": "Allow",
+        "PerplexityBot": "Allow",
+        "Bytespider": "Allow",
+        "OAI-SearchBot": "Allow"
+      },
+      "hasAiBlock": false,
+      "score": 70
+    },
+    {
+      "rank": 13,
+      "domain": "www.cnblogs.com",
+      "nameZh": "博客园",
+      "nameEn": "CNBlogs",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Allow",
+        "ClaudeBot": "Allow",
+        "PerplexityBot": "Allow",
+        "Bytespider": "Allow",
+        "OAI-SearchBot": "Allow"
+      },
+      "hasAiBlock": false,
+      "score": 70
+    },
+    {
+      "rank": 14,
+      "domain": "www.csdn.net",
+      "nameZh": "CSDN",
+      "nameEn": "CSDN",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Allow",
+        "ClaudeBot": "Allow",
+        "PerplexityBot": "Allow",
+        "Bytespider": "Allow",
+        "OAI-SearchBot": "Allow"
+      },
+      "hasAiBlock": false,
+      "score": 70
+    },
+    {
+      "rank": 15,
+      "domain": "www.deepseek.com",
+      "nameZh": "DeepSeek",
+      "nameEn": "DeepSeek",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Allow",
+        "ClaudeBot": "Allow",
+        "PerplexityBot": "Allow",
+        "Bytespider": "Allow",
+        "OAI-SearchBot": "Allow"
+      },
+      "hasAiBlock": false,
+      "score": 70
+    },
+    {
+      "rank": 16,
+      "domain": "www.ruanyifeng.com",
+      "nameZh": "阮一峰博客",
+      "nameEn": "Ruan Yifeng",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 403,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Default",
+        "ClaudeBot": "Default",
+        "PerplexityBot": "Default",
+        "Bytespider": "Default",
+        "OAI-SearchBot": "Default"
+      },
+      "hasAiBlock": false,
+      "score": 60
+    },
+    {
+      "rank": 17,
+      "domain": "developer.mozilla.org",
+      "nameZh": "MDN Web Docs",
+      "nameEn": "MDN Web Docs",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 18,
+      "domain": "en.wikipedia.org",
+      "nameZh": "Wikipedia",
+      "nameEn": "Wikipedia",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 19,
+      "domain": "juejin.cn",
+      "nameZh": "掘金",
+      "nameEn": "Juejin",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": "html-fallback",
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 20,
+      "domain": "kimi.moonshot.cn",
+      "nameZh": "Kimi",
+      "nameEn": "Kimi",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": "html-fallback",
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 21,
+      "domain": "medium.com",
+      "nameZh": "Medium",
+      "nameEn": "Medium",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 403,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 22,
+      "domain": "openai.com",
+      "nameZh": "OpenAI",
+      "nameEn": "OpenAI",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 23,
+      "domain": "sspai.com",
+      "nameZh": "少数派",
+      "nameEn": "sspai",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": "html-fallback",
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 24,
+      "domain": "tongyi.aliyun.com",
+      "nameZh": "通义千问",
+      "nameEn": "Tongyi",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 25,
+      "domain": "www.douban.com",
+      "nameZh": "豆瓣",
+      "nameEn": "Douban",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 26,
+      "domain": "www.doubao.com",
+      "nameZh": "豆包",
+      "nameEn": "Doubao",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": "html-fallback",
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 27,
+      "domain": "www.perplexity.ai",
+      "nameZh": "Perplexity",
+      "nameEn": "Perplexity",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 403,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 28,
+      "domain": "www.zhihu.com",
+      "nameZh": "知乎",
+      "nameEn": "Zhihu",
+      "group": "cn",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": "html-fallback",
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Partial",
+        "ClaudeBot": "Partial",
+        "PerplexityBot": "Partial",
+        "Bytespider": "Partial",
+        "OAI-SearchBot": "Partial"
+      },
+      "hasAiBlock": false,
+      "score": 50
+    },
+    {
+      "rank": 29,
+      "domain": "www.reddit.com",
+      "nameZh": "Reddit",
+      "nameEn": "Reddit",
+      "group": "global",
+      "robotsStatus": 200,
+      "robotsReadable": true,
+      "llmsStatus": 403,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Disallow",
+        "ClaudeBot": "Disallow",
+        "PerplexityBot": "Disallow",
+        "Bytespider": "Disallow",
+        "OAI-SearchBot": "Disallow"
+      },
+      "hasAiBlock": true,
+      "score": 20
+    },
+    {
+      "rank": 30,
+      "domain": "segmentfault.com",
+      "nameZh": "思否",
+      "nameEn": "SegmentFault",
+      "group": "cn",
+      "robotsStatus": 404,
+      "robotsReadable": false,
+      "llmsStatus": 404,
+      "llmsAvailable": false,
+      "llmsBytes": 0,
+      "crawlers": {
+        "GPTBot": "Unknown",
+        "ClaudeBot": "Unknown",
+        "PerplexityBot": "Unknown",
+        "Bytespider": "Unknown",
+        "OAI-SearchBot": "Unknown"
+      },
+      "hasAiBlock": false,
+      "score": 0
+    }
+  ]
+}

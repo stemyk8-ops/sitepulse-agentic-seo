@@ -19,3 +19,4 @@
 - [Peer Link Map](./links.json): Default peer-network bindings.
 - [Discovery Metadata](./.well-known/nsdeploy.json): Optional site discovery metadata.
 - [Author & Studio Profile](https://seo.xylzy.top/about/): Unified entity profile for 晏柯（月光AI工作室） / Yan Ke (Moonlight AI Studio).
+- [AI Crawler Readiness Leaderboard](https://seo.xylzy.top/rank/): Offline benchmark of 30 global & Chinese websites covering robots.txt, llms.txt, and 5 major AI crawlers (raw JSON: `./data/rank-data.json`).
