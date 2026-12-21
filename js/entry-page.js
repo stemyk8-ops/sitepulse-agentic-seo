@@ -44,6 +44,11 @@ function buildFaqJsonLd(items) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    author: {
+      "@type": "Person",
+      name: "晏柯",
+      alternateName: "月光AI工作室"
+    },
     mainEntity: items.map((item) => ({
       "@type": "Question",
       name: item.q,

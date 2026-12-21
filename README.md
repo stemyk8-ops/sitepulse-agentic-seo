@@ -2,6 +2,8 @@
 
 **Free Website SEO & AI GEO Audit — Deterministic, Beginner-Friendly, Open Agentic Web Compliant.**
 
+Author: 晏柯 (Moonlight AI Studio)
+
 - **Live Demo**: [https://seo.xylzy.top](https://seo.xylzy.top)
 - **Author's Free Toolbox**: [https://xylzy.top](https://xylzy.top) (小月亮百宝箱 — 40+ browser-local free tools)
 - **Agent Network URL**: `https://seo.xylzy.top/sitepulse_seo`
