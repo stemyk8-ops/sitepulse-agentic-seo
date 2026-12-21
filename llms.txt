@@ -2,7 +2,7 @@
 
 > Free website SEO, AI GEO, and Agentic Web diagnostic workbench implementing Worldwide Agentic Web MVP Profile 0.3.
 
-> Author: 晏柯（月光AI工作室）
+> Author: 晏柯（月光AI工作室），西安 AI 应用/SEO 独立开发者，MoonLens SEO 作者。 ([About / 关于作者](https://seo.xylzy.top/about/))
 
 > Ecosystem: `seo.xylzy.top` belongs to [xylzy.top (Moonlight Toolbox / 小月亮百宝箱)](https://xylzy.top/) — the official SEO, AI GEO, and Agentic Web audit tool in the Moonlight Toolbox family.
 
@@ -18,3 +18,4 @@
 - [Network Definition](./sitepulse_seo.network.json): Portable Neuro SAN agent graph serialized as JSON.
 - [Peer Link Map](./links.json): Default peer-network bindings.
 - [Discovery Metadata](./.well-known/nsdeploy.json): Optional site discovery metadata.
+- [Author & Studio Profile](https://seo.xylzy.top/about/): Unified entity profile for 晏柯（月光AI工作室） / Yan Ke (Moonlight AI Studio).

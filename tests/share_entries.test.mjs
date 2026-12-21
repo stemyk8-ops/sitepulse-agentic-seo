@@ -50,3 +50,42 @@ test("two standalone landing pages have canonical URLs, workbench links and site
   assert.match(BEGINNER_DIMENSIONS.geo.zh, /大模型能不能搜到并引用你/);
   assert.match(BEGINNER_DIMENSIONS.agentic.zh, /AI 助手能不能直接对接你的网站/);
 });
+
+test("entity about page has Person+Organization JSON-LD, sameAs, sitemap, llms.txt, and footer links", () => {
+  const html = fs.readFileSync(path.join(root, "about/index.html"), "utf8");
+  assert.match(html, /<meta name="author" content="晏柯（月光AI工作室）">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/seo\.xylzy\.top\/about\/">/);
+  assert.match(html, /src="\.\.\/js\/about-page\.js"/);
+  assert.match(html, /class="lang-switch"/);
+
+  const m = html.match(/<script\s+id="entity-jsonld"\s+type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+  assert.ok(m, "about/index.html missing entity-jsonld");
+  const ld = JSON.parse(m[1]);
+  assert.equal(ld["@context"], "https://schema.org");
+  assert.ok(Array.isArray(ld["@graph"]) && ld["@graph"].length === 2);
+
+  const person = ld["@graph"].find((n) => n["@type"] === "Person");
+  const org = ld["@graph"].find((n) => n["@type"] === "Organization");
+  assert.ok(person && org);
+  assert.equal(person.name, "晏柯");
+  assert.equal(person.alternateName, "Yan Ke");
+  assert.equal(person.homeLocation.name, "Xi'an, China");
+  assert.equal(person.worksFor["@id"], org["@id"]);
+  assert.ok(person.sameAs.includes("https://github.com/stemyk8-ops"));
+  assert.equal(org.name, "月光AI工作室");
+  assert.equal(org.alternateName, "Moonlight AI Studio");
+  assert.equal(org.url, "https://seo.xylzy.top/about/");
+  assert.equal(org.founder["@id"], person["@id"]);
+
+  const sitemap = fs.readFileSync(path.join(root, "sitemap.xml"), "utf8");
+  assert.ok(sitemap.includes("<loc>https://seo.xylzy.top/about/</loc>"));
+
+  const llms = fs.readFileSync(path.join(root, "llms.txt"), "utf8");
+  assert.ok(llms.includes("https://seo.xylzy.top/about/"));
+  assert.ok(llms.includes("晏柯（月光AI工作室），西安 AI 应用/SEO 独立开发者，MoonLens SEO 作者。"));
+
+  for (const rel of ["index.html", "llms-txt/index.html", "ai-crawler/index.html"]) {
+    const page = fs.readFileSync(path.join(root, rel), "utf8");
+    assert.match(page, /href="\/about\/"/, `${rel} footer missing /about/ link`);
+  }
+});
