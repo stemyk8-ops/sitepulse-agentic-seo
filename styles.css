@@ -1589,3 +1589,24 @@ body > dialog button { margin-right: 8px; }
     padding: 24px 0 40px;
   }
 }
+
+/* Score Card Export Button & Inline Status */
+.scorecard-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.score-card-status {
+  font-size: 13px;
+  color: var(--muted);
+}
+.score-card-status.is-ok {
+  color: var(--pass);
+  font-weight: 600;
+}
+.score-card-status.is-error {
+  color: var(--fail);
+  font-weight: 600;
+}

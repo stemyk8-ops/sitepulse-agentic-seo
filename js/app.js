@@ -6,6 +6,7 @@ import { readSharedTarget, buildShareLink } from "./share-link.js";
 import { generateFixBundle, buildMarkdownReport } from "./fix-generator.js";
 import { answerLocally } from "./local-agent.js";
 import { BEGINNER_DIMENSIONS, getBeginnerMeta, getTopQuickWins, buildAiFixPrompt } from "./beginner-guide.js";
+import { exportScoreCardPng } from "./score-card.js";
 
 const PROVIDER_PRESETS = [
   {
@@ -99,6 +100,7 @@ class SitePulsePage {
     this.activeFixTab = "headTags";
     this.activeDownloadTab = "llmsTxt";
     this.hasAudited = false;
+    this.isAuditing = false;
     this.pendingFocus = "";
     this.version = 0;
     this.lastExport = null;
@@ -358,6 +360,9 @@ class SitePulsePage {
   }
 
   async runAuditFromUI() {
+    this.isAuditing = true;
+    const exportBtn = document.getElementById("export-score-card-btn");
+    if (exportBtn) exportBtn.disabled = true;
     const btn = document.getElementById("run-audit-btn");
     if (btn) {
       btn.disabled = true;
@@ -478,11 +483,14 @@ class SitePulsePage {
       this.fetchNotice = { type: "cors" };
       this.renderFetchNotice();
     } finally {
+      this.isAuditing = false;
       this.pendingFocus = "";
       if (btn) {
         btn.disabled = false;
         btn.textContent = this.t("runAudit");
       }
+      const exportBtnAfter = document.getElementById("export-score-card-btn");
+      if (exportBtnAfter) exportBtnAfter.disabled = !this.report;
     }
   }
 
@@ -772,6 +780,10 @@ class SitePulsePage {
             <span class="cnt-warn">${escapeHtml(this.t("statusWarn"))} ${counts.warn}</span>
             <span class="cnt-fail">${escapeHtml(this.t("statusFail"))} ${counts.fail}</span>
           </div>
+          <div class="scorecard-actions">
+            <button type="button" class="btn-secondary" id="export-score-card-btn"${!this.report || this.isAuditing ? " disabled" : ""}>${escapeHtml(this.t("scoreCardBtn"))}</button>
+            <span id="score-card-status" class="score-card-status" role="status" aria-live="polite"></span>
+          </div>
         </div>
         <div class="score-ring tone-${tone}" aria-label="${overall} out of 100">
           <span class="score-num">${overall}</span>
@@ -794,6 +806,33 @@ class SitePulsePage {
         }).join("")}
       </div>
     `;
+
+    const scoreCardBtn = document.getElementById("export-score-card-btn");
+    const scoreCardStatus = document.getElementById("score-card-status");
+    scoreCardBtn?.addEventListener("click", async () => {
+      if (this.isAuditing || !this.report) return;
+      scoreCardBtn.disabled = true;
+      scoreCardBtn.textContent = this.t("scoreCardExporting");
+      if (scoreCardStatus) {
+        scoreCardStatus.className = "score-card-status";
+        scoreCardStatus.textContent = "";
+      }
+      try {
+        await exportScoreCardPng(this.report, this.lang);
+        if (scoreCardStatus) {
+          scoreCardStatus.className = "score-card-status is-ok";
+          scoreCardStatus.textContent = this.t("scoreCardDone");
+        }
+      } catch {
+        if (scoreCardStatus) {
+          scoreCardStatus.className = "score-card-status is-error";
+          scoreCardStatus.textContent = this.t("scoreCardError");
+        }
+      } finally {
+        scoreCardBtn.disabled = !this.report || this.isAuditing;
+        scoreCardBtn.textContent = this.t("scoreCardBtn");
+      }
+    });
   }
 
   renderCrawlers() {
