@@ -20,3 +20,9 @@
 - [Discovery Metadata](./.well-known/nsdeploy.json): Optional site discovery metadata.
 - [Author & Studio Profile](https://seo.xylzy.top/about/): Unified entity profile for 晏柯（月光AI工作室） / Yan Ke (Moonlight AI Studio).
 - [AI Crawler Readiness Leaderboard](https://seo.xylzy.top/rank/): Offline benchmark of 30 global & Chinese websites covering robots.txt, llms.txt, and 5 major AI crawlers (raw JSON: `./data/rank-data.json`).
+
+## Open-Source Ecosystem
+- [MoonLens SEO MCP (Glama)](https://glama.ai/mcp/servers/stemyk8-ops/moonlens-seo-mcp): Zero-backend local stdio MCP Server for AI editors (source: https://github.com/stemyk8-ops/moonlens-seo-mcp).
+- [MoonLens SEO Action (GitHub Marketplace)](https://github.com/marketplace/actions/moonlens-seo-ai-crawler-check): Zero-dependency CI/CD Action for automated robots.txt, llms.txt, and AI crawler checks.
+- [Chinese llms.txt & AI Crawler Guide](https://github.com/stemyk8-ops/llms-txt-cn-guide): 30-site field benchmark, 5 ready-to-use templates, and a free PR Showcase for Chinese indie sites.
+- [MoonLens SEO Browser Extension](https://github.com/stemyk8-ops/moonlens-seo-extension): 100% local, zero-backend Manifest V3 browser extension source (Edge / Firefox compatible).
