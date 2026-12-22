@@ -271,8 +271,12 @@ async function main() {
     aiBlockedCount: ranked.filter((s) => s.hasAiBlock).length
   };
 
+  const nowIso = new Date().toISOString();
+  const toolVersion = "moonlens-seo/1.0.0";
   const payload = {
-    generatedAt: new Date().toISOString(),
+    generatedAt: nowIso,
+    snapshot_time: nowIso,
+    tool_version: toolVersion,
     methodology: {
       robotsReadablePoints: 20,
       llmsAvailablePoints: 30,

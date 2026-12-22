@@ -1,0 +1,149 @@
+name: Weekly GEO & AI Crawler Refresh
+
+on:
+  schedule:
+    # Every Monday 02:00 UTC+8 (Sunday 18:00 UTC)
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  weekly-refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run 30-site AI crawler audit
+        run: node scripts/generate_rank_data.mjs
+
+      - name: Export CSV, dataset bundle, and update sitemap.xml
+        run: |
+          node scripts/weekly_refresh_assets.mjs export
+          node scripts/weekly_refresh_assets.mjs sitemap
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Check for meaningful data changes
+        id: changes
+        run: |
+          node --input-type=module -e '
+            import { execSync } from "node:child_process";
+            import fs from "node:fs";
+            const curr = JSON.parse(fs.readFileSync("data/rank-data.json", "utf8"));
+            let prev = null;
+            try {
+              prev = JSON.parse(execSync("git show HEAD:data/rank-data.json", { encoding: "utf8" }));
+            } catch {}
+            const strip = (d) => d ? JSON.stringify({ summary: d.summary, sites: d.sites }) : "";
+            const changed = strip(curr) !== strip(prev);
+            const now = new Date();
+            const start = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+            const week = String(Math.ceil(((now - start) / 86400000 + start.getUTCDay() + 1) / 7)).padStart(2, "0");
+            const tag = `geo-${now.getUTCFullYear()}-W${week}`;
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `data_changed=${changed}\nweek_tag=${tag}\n`);
+            console.log({ data_changed: changed, week_tag: tag });
+          '
+
+      - name: Commit and push updated data & sitemap
+        if: steps.changes.outputs.data_changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rank-data.json data/rank-data.csv sitemap.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(data): weekly AI crawler & GEO refresh (${{ steps.changes.outputs.week_tag }})"
+            git push origin HEAD:main
+          fi
+
+      - name: Sync dataset to Hugging Face (with retry)
+        if: env.HF_TOKEN != ''
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          WEEK_TAG: ${{ steps.changes.outputs.week_tag }}
+        run: |
+          pip install -q huggingface_hub
+          python - <<'PY'
+          import os, time
+          from huggingface_hub import HfApi
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          repo_id = "stemyk8-ops/ai-crawler-readiness-2026"
+          files = [
+              "ai_crawler_readiness_2026.json",
+              "ai_crawler_readiness_2026.csv",
+              "README.md",
+          ]
+          for attempt in range(1, 4):
+              try:
+                  for fname in files:
+                      api.upload_file(
+                          path_or_fileobj=f"dist/dataset-release/{fname}",
+                          path_in_repo=fname,
+                          repo_id=repo_id,
+                          repo_type="dataset",
+                          commit_message=f"Weekly automated refresh ({os.environ.get('WEEK_TAG', 'weekly')})",
+                      )
+                  print("Hugging Face sync succeeded")
+                  break
+              except Exception as exc:
+                  print(f"HF attempt {attempt} failed: {exc}")
+                  if attempt == 3:
+                      raise
+                  time.sleep(5 * attempt)
+          PY
+
+      - name: Sync dataset to Kaggle (with retry)
+        if: env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != ''
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          WEEK_TAG: ${{ steps.changes.outputs.week_tag }}
+        run: |
+          pip install -q kaggle
+          for attempt in 1 2 3; do
+            if kaggle datasets version -p dist/dataset-release -m "Weekly automated refresh ($WEEK_TAG)" --dir-mode zip; then
+              echo "Kaggle sync succeeded"
+              break
+            fi
+            echo "Kaggle attempt $attempt failed"
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((5 * attempt))
+          done
+
+      - name: Notify Bing IndexNow
+        run: node scripts/weekly_refresh_assets.mjs indexnow
+        continue-on-error: true
+
+      - name: Create weekly tag and GitHub Release
+        if: steps.changes.outputs.data_changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WEEK_TAG: ${{ steps.changes.outputs.week_tag }}
+        run: |
+          TAG="$WEEK_TAG"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            TAG="${WEEK_TAG}-$(date -u +%Y%m%d%H%M)"
+          fi
+          git tag -a "$TAG" -m "Weekly GEO & AI Crawler Benchmark $TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" \
+            dist/dataset-release/ai_crawler_readiness_2026.json \
+            dist/dataset-release/ai_crawler_readiness_2026.csv \
+            --title "MoonLens SEO Weekly Benchmark $TAG" \
+            --notes "Automated weekly 30-site AI crawler & llms.txt benchmark refresh by Yan Ke (晏柯) · MoonLens SEO / 月光AI工作室. Live leaderboard: https://seo.xylzy.top/rank/"

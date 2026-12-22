@@ -1,0 +1,31 @@
+rank,domain,name_zh,name_en,group,robots_status,robots_readable,llms_status,llms_available,llms_bytes,gptbot,claudebot,perplexitybot,bytespider,oai_searchbot,has_ai_block,score,snapshot_time,tool_version
+1,supabase.com,Supabase,Supabase,global,200,true,200,true,99342,Allow,Allow,Allow,Allow,Allow,false,100,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+2,www.cloudflare.com,Cloudflare,Cloudflare,global,200,true,200,true,17173,Allow,Allow,Allow,Allow,Allow,false,100,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+3,docs.stripe.com,Stripe Docs,Stripe Docs,global,200,true,200,true,101053,Partial,Partial,Partial,Partial,Partial,false,80,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+4,substack.com,Substack,Substack,global,200,true,200,true,21281,Partial,Partial,Partial,Partial,Partial,false,80,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+5,vercel.com,Vercel,Vercel,global,200,true,200,true,15689,Partial,Partial,Partial,Partial,Partial,false,80,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+6,www.bilibili.com,哔哩哔哩,Bilibili,cn,200,true,200,true,10994,Partial,Partial,Partial,Partial,Partial,false,80,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+7,www.oschina.net,开源中国,OSCHINA,cn,200,true,200,true,1940,Partial,Partial,Partial,Partial,Partial,false,80,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+8,www.producthunt.com,Product Hunt,Product Hunt,global,200,true,200,true,8877,Partial,Partial,Partial,Partial,Partial,false,80,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+9,github.com,GitHub,GitHub,global,200,true,200,true,28658,Partial,Partial,Partial,Disallow,Partial,true,74,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+10,chatglm.cn,智谱清言,ChatGLM,cn,200,true,404,false,0,Allow,Allow,Allow,Allow,Allow,false,70,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+11,huggingface.co,Hugging Face,Hugging Face,global,200,true,404,false,0,Allow,Allow,Allow,Allow,Allow,false,70,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+12,www.anthropic.com,Anthropic,Anthropic,global,200,true,404,false,0,Allow,Allow,Allow,Allow,Allow,false,70,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+13,www.cnblogs.com,博客园,CNBlogs,cn,200,true,404,false,0,Allow,Allow,Allow,Allow,Allow,false,70,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+14,www.csdn.net,CSDN,CSDN,cn,200,true,404,false,0,Allow,Allow,Allow,Allow,Allow,false,70,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+15,www.deepseek.com,DeepSeek,DeepSeek,cn,200,true,404,false,0,Allow,Allow,Allow,Allow,Allow,false,70,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+16,www.ruanyifeng.com,阮一峰博客,Ruan Yifeng,cn,200,true,403,false,0,Default,Default,Default,Default,Default,false,60,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+17,developer.mozilla.org,MDN Web Docs,MDN Web Docs,global,200,true,404,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+18,en.wikipedia.org,Wikipedia,Wikipedia,global,200,true,404,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+19,juejin.cn,掘金,Juejin,cn,200,true,html-fallback,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+20,kimi.moonshot.cn,Kimi,Kimi,cn,200,true,html-fallback,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+21,medium.com,Medium,Medium,global,200,true,403,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+22,openai.com,OpenAI,OpenAI,global,200,true,404,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+23,sspai.com,少数派,sspai,cn,200,true,html-fallback,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+24,tongyi.aliyun.com,通义千问,Tongyi,cn,200,true,404,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+25,www.douban.com,豆瓣,Douban,cn,200,true,404,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+26,www.doubao.com,豆包,Doubao,cn,200,true,html-fallback,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+27,www.perplexity.ai,Perplexity,Perplexity,global,200,true,403,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+28,www.zhihu.com,知乎,Zhihu,cn,200,true,html-fallback,false,0,Partial,Partial,Partial,Partial,Partial,false,50,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+29,www.reddit.com,Reddit,Reddit,global,200,true,403,false,0,Disallow,Disallow,Disallow,Disallow,Disallow,true,20,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
+30,segmentfault.com,思否,SegmentFault,cn,404,false,404,false,0,Unknown,Unknown,Unknown,Unknown,Unknown,false,0,2026-12-21T10:40:27.745Z,moonlens-seo/1.0.0
