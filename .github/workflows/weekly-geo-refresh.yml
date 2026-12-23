@@ -36,7 +36,12 @@ jobs:
           fi
 
       - name: Run 30-site AI crawler audit
-        run: node scripts/generate_rank_data.mjs
+        run: |
+          if [ -f /tmp/prev-rank-data.json ]; then
+            node scripts/generate_rank_data.mjs --prev /tmp/prev-rank-data.json
+          else
+            node scripts/generate_rank_data.mjs
+          fi
 
       - name: Generate weekly diff reports and content pack
         run: |

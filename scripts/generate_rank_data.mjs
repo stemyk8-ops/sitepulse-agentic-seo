@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,8 @@ const outPath = path.join(root, "data", "rank-data.json");
 
 const USER_AGENT = "MoonLensSEO-RankBot/1.0 (+https://seo.xylzy.top/rank/)";
 const TIMEOUT_MS = 10000;
+const RETRY_TIMEOUT_MS = 15000;
+const RETRY_DELAY_MS = 1200;
 const CONCURRENCY = 6;
 
 export const AI_BOTS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Bytespider", "OAI-SearchBot"];
@@ -55,11 +58,15 @@ function looksLikeHtml(text, contentType = "") {
   return ct.includes("text/html") && (head.includes("<html") || head.includes("<body") || head.includes("<script"));
 }
 
-async function fetchResource(url) {
+export function isTransientBlockStatus(status) {
+  return status === "timeout" || status === 403 || status === "error";
+}
+
+async function fetchResource(url, { timeoutMs = TIMEOUT_MS, fetchImpl = fetch } = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url, {
+    const res = await fetchImpl(url, {
       method: "GET",
       redirect: "follow",
       signal: controller.signal,
@@ -78,6 +85,117 @@ async function fetchResource(url) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function fetchResourceWithRetry(
+  url,
+  { fetchImpl = fetch, timeoutMs = TIMEOUT_MS, retryTimeoutMs = RETRY_TIMEOUT_MS, retryDelayMs = RETRY_DELAY_MS } = {}
+) {
+  const first = await fetchResource(url, { timeoutMs, fetchImpl });
+  if (!isTransientBlockStatus(first.status)) {
+    return first;
+  }
+  if (retryDelayMs > 0) {
+    await new Promise((r) => setTimeout(r, retryDelayMs));
+  }
+  return fetchResource(url, { timeoutMs: retryTimeoutMs, fetchImpl });
+}
+
+export function applyStaleFallback(freshResult, prevValidSite) {
+  if (!prevValidSite) return freshResult;
+
+  // Case 1: robots.txt hit timeout / 403 WAF block -> retain previous valid readable snapshot
+  if (!freshResult.robotsReadable && isTransientBlockStatus(freshResult.robotsStatus) && prevValidSite.robotsReadable) {
+    return {
+      ...freshResult,
+      robotsStatus: prevValidSite.robotsStatus,
+      robotsReadable: prevValidSite.robotsReadable,
+      llmsStatus: prevValidSite.llmsStatus,
+      llmsAvailable: prevValidSite.llmsAvailable,
+      llmsBytes: prevValidSite.llmsBytes,
+      crawlers: { ...prevValidSite.crawlers },
+      hasAiBlock: prevValidSite.hasAiBlock,
+      score: prevValidSite.score,
+      stale: true,
+      last_fetch_error: `robots=${freshResult.robotsStatus}, llms=${freshResult.llmsStatus}`
+    };
+  }
+
+  // Case 2: robots.txt succeeded, but previously available llms.txt hit 403/timeout
+  if (
+    freshResult.robotsReadable &&
+    !freshResult.llmsAvailable &&
+    isTransientBlockStatus(freshResult.llmsStatus) &&
+    prevValidSite.llmsAvailable
+  ) {
+    const score = calculateScore({
+      robotsReadable: freshResult.robotsReadable,
+      llmsAvailable: prevValidSite.llmsAvailable,
+      crawlers: freshResult.crawlers
+    });
+    return {
+      ...freshResult,
+      llmsStatus: prevValidSite.llmsStatus,
+      llmsAvailable: prevValidSite.llmsAvailable,
+      llmsBytes: prevValidSite.llmsBytes,
+      score,
+      stale: true,
+      last_fetch_error: `llms=${freshResult.llmsStatus}`
+    };
+  }
+
+  return freshResult;
+}
+
+export function loadPreviousValidSites({ prevPath = "", cwd = root } = {}) {
+  const validByDomain = new Map();
+
+  const ingest = (data) => {
+    if (!data || !Array.isArray(data.sites)) return;
+    for (const s of data.sites) {
+      if (!s?.domain || validByDomain.has(s.domain)) continue;
+      if (s.robotsReadable) {
+        validByDomain.set(s.domain, s);
+      }
+    }
+  };
+
+  const tryReadFile = (filePath) => {
+    if (!filePath || !fs.existsSync(filePath)) return;
+    try {
+      ingest(JSON.parse(fs.readFileSync(filePath, "utf8")));
+    } catch {}
+  };
+
+  tryReadFile(prevPath);
+  tryReadFile(outPath);
+
+  if (validByDomain.size < SITES.length) {
+    try {
+      const commits = execFileSync("git", ["log", "-n", "10", "--format=%H", "--", "data/rank-data.json"], {
+        cwd,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"]
+      })
+        .trim()
+        .split(/\r?\n/)
+        .filter(Boolean);
+
+      for (const hash of commits) {
+        if (validByDomain.size >= SITES.length) break;
+        try {
+          const raw = execFileSync("git", ["show", `${hash}:data/rank-data.json`], {
+            cwd,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"]
+          });
+          ingest(JSON.parse(raw));
+        } catch {}
+      }
+    } catch {}
+  }
+
+  return validByDomain;
 }
 
 export function parseRobotsGroups(robotsTxt) {
@@ -176,11 +294,11 @@ export function calculateScore({ robotsReadable, llmsAvailable, crawlers }) {
   return robotsScore + llmsScore + crawlerScore;
 }
 
-async function auditSite(site) {
+async function auditSite(site, prevValidByDomain = new Map()) {
   const base = `https://${site.domain}`;
   const [robotsRes, llmsRes] = await Promise.all([
-    fetchResource(`${base}/robots.txt`),
-    fetchResource(`${base}/llms.txt`)
+    fetchResourceWithRetry(`${base}/robots.txt`),
+    fetchResourceWithRetry(`${base}/llms.txt`)
   ]);
 
   let robotsStatus = robotsRes.status;
@@ -215,7 +333,7 @@ async function auditSite(site) {
   const score = calculateScore({ robotsReadable, llmsAvailable, crawlers });
   const hasAiBlock = AI_BOTS.some((bot) => crawlers[bot] === "Disallow");
 
-  return {
+  const fresh = {
     domain: site.domain,
     nameZh: site.nameZh,
     nameEn: site.nameEn,
@@ -229,6 +347,8 @@ async function auditSite(site) {
     hasAiBlock,
     score
   };
+
+  return applyStaleFallback(fresh, prevValidByDomain.get(site.domain));
 }
 
 async function runPool(items, concurrency, worker) {
@@ -239,8 +359,9 @@ async function runPool(items, concurrency, worker) {
       const idx = cursor++;
       results[idx] = await worker(items[idx], idx);
       const r = results[idx];
+      const staleTag = r.stale ? ` [STALE: ${r.last_fetch_error}]` : "";
       console.log(
-        `[${String(idx + 1).padStart(2, "0")}/${items.length}] ${r.domain.padEnd(22)} robots=${String(r.robotsStatus).padEnd(13)} llms=${String(r.llmsStatus).padEnd(13)} score=${r.score}`
+        `[${String(idx + 1).padStart(2, "0")}/${items.length}] ${r.domain.padEnd(22)} robots=${String(r.robotsStatus).padEnd(13)} llms=${String(r.llmsStatus).padEnd(13)} score=${r.score}${staleTag}`
       );
     }
   }
@@ -248,9 +369,20 @@ async function runPool(items, concurrency, worker) {
   return results;
 }
 
+function parsePrevArg(argv) {
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--prev" && argv[i + 1]) return argv[i + 1];
+  }
+  return "";
+}
+
 async function main() {
-  console.log(`Auditing ${SITES.length} websites (concurrency=${CONCURRENCY}, timeout=${TIMEOUT_MS}ms)...`);
-  const results = await runPool(SITES, CONCURRENCY, auditSite);
+  const prevPath = parsePrevArg(process.argv.slice(2));
+  const prevValidByDomain = loadPreviousValidSites({ prevPath });
+  console.log(
+    `Auditing ${SITES.length} websites (concurrency=${CONCURRENCY}, timeout=${TIMEOUT_MS}ms, retry=${RETRY_TIMEOUT_MS}ms, cachedValid=${prevValidByDomain.size})...`
+  );
+  const results = await runPool(SITES, CONCURRENCY, (site) => auditSite(site, prevValidByDomain));
 
   results.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
@@ -268,7 +400,8 @@ async function main() {
     cnSites: ranked.filter((s) => s.group === "cn").length,
     robotsReadableCount: ranked.filter((s) => s.robotsReadable).length,
     llmsAvailableCount: ranked.filter((s) => s.llmsAvailable).length,
-    aiBlockedCount: ranked.filter((s) => s.hasAiBlock).length
+    aiBlockedCount: ranked.filter((s) => s.hasAiBlock).length,
+    staleCount: ranked.filter((s) => Boolean(s.stale)).length
   };
 
   const nowIso = new Date().toISOString();

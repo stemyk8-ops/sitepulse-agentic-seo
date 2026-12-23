@@ -46,6 +46,7 @@ export function computeStats(data) {
   const robotsReadableCount = globalRobotsReadableCount + cnRobotsReadableCount;
   const llmsAvailableCount = sites.filter((s) => Boolean(s.llmsAvailable)).length;
   const cnHtmlFallbackCount = cnSites.filter((s) => s.llmsStatus === "html-fallback").length;
+  const staleSites = sites.filter((s) => Boolean(s.stale));
 
   const snapshotTime = data?.snapshot_time || data?.generatedAt || "";
   const snapshotDate = snapshotTime ? String(snapshotTime).slice(0, 10) : new Date().toISOString().slice(0, 10);
@@ -72,6 +73,8 @@ export function computeStats(data) {
     globalAiBlockedCount,
     cnAiBlockedCount,
     cnHtmlFallbackCount,
+    staleCount: staleSites.length,
+    staleSites,
     globalLlmsSites,
     cnLlmsSites,
     blockedSites,
@@ -348,6 +351,17 @@ export function buildReleaseNotes(diff) {
         `| AI Crawler Blocked | ${c.globalAiBlockedCount} / ${c.globalSitesCount} | ${c.cnAiBlockedCount} / ${c.cnSitesCount} | ${c.aiBlockedCount} / ${c.totalSites} (${blockedEn}) |`
       ].join("\n");
 
+  const staleZhList = c.staleSites.map((s) => `${s.nameZh}（${s.last_fetch_error || "WAF/timeout"}）`).join("、");
+  const staleEnList = c.staleSites.map((s) => `${s.nameEn} (${s.last_fetch_error || "WAF/timeout"})`).join(", ");
+  const staleLineZh =
+    c.staleCount > 0
+      ? `\n- **采集防抖说明**：本期 ${c.staleCount} 家站点因采集端网络/WAF 暂沿用上期快照（已标记 \`stale: true\`）：${staleZhList}`
+      : "";
+  const staleLineEn =
+    c.staleCount > 0
+      ? `\n- **Stale Fallback Notice**: ${c.staleCount} site(s) temporarily retained their previous valid snapshot due to runner network/WAF (\`stale: true\`): ${staleEnList}`
+      : "";
+
   return `# MoonLens SEO 每周 GEO & AI 爬虫监测周报 (${c.snapshotDate})
 
 ## 中文摘要
@@ -355,7 +369,7 @@ export function buildReleaseNotes(diff) {
 - **数据时间**：\`${c.snapshotTime}\`${!isFirstRun ? `（对比基准：\`${p.snapshotTime}\`）` : ""}
 - **30 站均分**：**${c.avgScore.toFixed(2)}**${avgDeltaSuffixZh}（海外 15 站：${c.globalAvgScore.toFixed(2)}，中文 15 站：${c.cnAvgScore.toFixed(2)}）
 - **中外 \`llms.txt\` 对比**：全站有效 **${c.llmsAvailableCount}/${c.totalSites}**（${c.llmsAvailablePct}%）${llmsDeltaSuffixZh} — 海外 **${c.globalLlmsCount}/${c.globalSitesCount}**（${c.globalLlmsPct}%） vs 中文 **${c.cnLlmsCount}/${c.cnSitesCount}**（${c.cnLlmsPct}%，已上线：${cnLlmsZh}）
-- **\`robots.txt\` 与 AI 封禁**：可读 ${c.robotsReadableCount}/${c.totalSites}；明确封禁至少一家 AI 爬虫 ${c.aiBlockedCount}/${c.totalSites}（${blockedZh}）
+- **\`robots.txt\` 与 AI 封禁**：可读 ${c.robotsReadableCount}/${c.totalSites}；明确封禁至少一家 AI 爬虫 ${c.aiBlockedCount}/${c.totalSites}（${blockedZh}）${staleLineZh}
 
 ${zhChangeSection}
 
@@ -369,7 +383,7 @@ ${zhChangeSection}
 - **Snapshot Time**: \`${c.snapshotTime}\`${!isFirstRun ? ` (vs \`${p.snapshotTime}\`)` : ""}
 - **30-Site Mean Score**: **${c.avgScore.toFixed(2)}**${avgDeltaSuffixEn} (Global 15: ${c.globalAvgScore.toFixed(2)}, China 15: ${c.cnAvgScore.toFixed(2)})
 - **Global vs China \`llms.txt\`**: **${c.llmsAvailableCount}/${c.totalSites}** valid (${c.llmsAvailablePct}%)${llmsDeltaSuffixEn} — Global **${c.globalLlmsCount}/${c.globalSitesCount}** (${c.globalLlmsPct}%) vs China **${c.cnLlmsCount}/${c.cnSitesCount}** (${c.cnLlmsPct}%, live: ${cnLlmsEn})
-- **\`robots.txt\` & AI Blocks**: ${c.robotsReadableCount}/${c.totalSites} readable; ${c.aiBlockedCount}/${c.totalSites} blocking at least one AI crawler (${blockedEn})
+- **\`robots.txt\` & AI Blocks**: ${c.robotsReadableCount}/${c.totalSites} readable; ${c.aiBlockedCount}/${c.totalSites} blocking at least one AI crawler (${blockedEn})${staleLineEn}
 
 ${enChangeSection}
 
@@ -383,6 +397,7 @@ export function buildShortArticleZh(diff) {
   const cnLlmsZh = c.cnLlmsSites.length ? c.cnLlmsSites.map((s) => s.nameZh).join("、") : "暂无";
   const blockedZh = c.blockedSites.length ? c.blockedSites.map((s) => s.nameZh).join("、") : "暂无";
   const fallbackNote = c.cnHtmlFallbackCount > 0 ? `，另有 ${c.cnHtmlFallbackCount} 家中文站返回 HTML 兜底页` : "";
+  const staleNote = c.staleCount > 0 ? `（注：本期 ${c.staleCount} 家站点因采集端网络/WAF 暂沿用上期快照）` : "";
 
   if (hasChanges && changes.length > 0) {
     const scoreDeltaText = formatSigned(diff.avgScoreDelta, 2);
@@ -395,7 +410,7 @@ export function buildShortArticleZh(diff) {
       "",
       `中外 llms.txt 反差：海外 15 站有 ${c.globalLlmsCount} 家有效上线（${c.globalLlmsPct}%），中文 15 站仅 ${c.cnLlmsCount} 家（${c.cnLlmsPct}%，为${cnLlmsZh}）。`,
       "",
-      `本周监测到 ${changes.length} 家站点变动：${listed}${extra}。`,
+      `本周监测到 ${changes.length} 家站点变动：${listed}${extra}。${staleNote}`,
       "",
       `所有数字均来自公开文件实测快照，完整榜单与单站体检见 ${TOOL_URL} 。`,
       "",
@@ -412,7 +427,7 @@ export function buildShortArticleZh(diff) {
     "",
     `大盘核心数据：30 站 AI 就绪均分 ${c.avgScore.toFixed(2)} 分，海外 15 站均分 ${c.globalAvgScore.toFixed(2)} 分，中文 15 站均分 ${c.cnAvgScore.toFixed(2)} 分。全站 robots.txt 可读 ${c.robotsReadableCount}/${c.totalSites} 家，明确封禁 AI 爬虫的站点共 ${c.aiBlockedCount} 家（${blockedZh}）。`,
     "",
-    `中外反差焦点在 llms.txt 落地率：海外 15 站已有 ${c.globalLlmsCount} 家提供有效 llms.txt（占比 ${c.globalLlmsPct}%），中文 15 站仅 ${c.cnLlmsCount} 家（占比 ${c.cnLlmsPct}%，目前为${cnLlmsZh}）${fallbackNote}。`,
+    `中外反差焦点在 llms.txt 落地率：海外 15 站已有 ${c.globalLlmsCount} 家提供有效 llms.txt（占比 ${c.globalLlmsPct}%），中文 15 站仅 ${c.cnLlmsCount} 家（占比 ${c.cnLlmsPct}%，目前为${cnLlmsZh}）${fallbackNote}。${staleNote}`,
     "",
     `以上均基于公开文件自动抓取统计，完整 30 站榜单与免费单站检测见 ${TOOL_URL} 。`,
     "",
