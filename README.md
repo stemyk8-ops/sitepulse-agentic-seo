@@ -95,6 +95,28 @@ This repository is a pure static bundle — deploy directly from the repo root w
   - **双轨对话**：无需 API Key 就能用本地规则助手立刻提问；填入 Mozilla Otari / OpenAI / DeepSeek Key 后即可启用官方多 Agent 运行时深度优化。
   - **100% 通过官方一致性校验**：已通过 `build_network.mjs --check`（0 错误 0 警告）及官方 `conformance/check_site.mjs` 无头 Chrome 校验。
 
+## 免费嵌入徽章 / Embed Dynamic Badge
+
+每周自动刷新 30 家主流网站 AI 爬虫就绪度静态 Endpoint JSON（`badges/*.json`），可直接嵌入 README、博客或文档页，点击跳转 [https://seo.xylzy.top](https://seo.xylzy.top)（完整 30 站 slug 列表见 [docs/BADGES.md](docs/BADGES.md)）：
+
+[![AI Crawler Ready · 晏柯](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fstemyk8-ops%2Fsitepulse-agentic-seo%2Fmain%2Fbadges%2Fbenchmark.json)](https://seo.xylzy.top)
+
+**Markdown**:
+
+```markdown
+[![AI Crawler Ready · 晏柯](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fstemyk8-ops%2Fsitepulse-agentic-seo%2Fmain%2Fbadges%2Fbenchmark.json)](https://seo.xylzy.top)
+```
+
+**HTML**:
+
+```html
+<a href="https://seo.xylzy.top" target="_blank" rel="noopener noreferrer">
+  <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fstemyk8-ops%2Fsitepulse-agentic-seo%2Fmain%2Fbadges%2Fbenchmark.json" alt="AI Crawler Ready · 晏柯" />
+</a>
+```
+
+> Maintained by **晏柯 · MoonLens SEO** / **Yan Ke · MoonLens SEO**
+
 ## License
 
 Apache-2.0 (see `runtime/LICENSE.txt` for the vendored official browser runtime license).
