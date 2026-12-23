@@ -54,6 +54,9 @@ jobs:
       - name: Generate shields.io endpoint badges
         run: node scripts/generate_badges.mjs
 
+      - name: Generate Atom feed (feed.xml)
+        run: node scripts/generate_feed.mjs
+
       - name: Export CSV, dataset bundle, and update sitemap.xml
         run: |
           node scripts/weekly_refresh_assets.mjs export
@@ -83,11 +86,11 @@ jobs:
             console.log({ data_changed: changed, week_tag: tag });
           '
 
-      - name: Commit and push updated data, sitemap, badges, and weekly reports
+      - name: Commit and push updated data, sitemap, badges, feed, and weekly reports
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/rank-data.json data/rank-data.csv sitemap.xml reports/release-notes.md reports/weekly-content-pack.md badges/
+          git add data/rank-data.json data/rank-data.csv sitemap.xml reports/release-notes.md reports/weekly-content-pack.md badges/ feed.xml
           if ! git diff --cached --quiet; then
             git commit -m "chore(data): weekly AI crawler & GEO refresh (${{ steps.changes.outputs.week_tag }})"
             git push origin HEAD:main

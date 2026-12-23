@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>tag:seo.xylzy.top,2026:weekly-geo-benchmark</id>
+  <title>MoonLens SEO · 每周 AI 爬虫与 llms.txt 监测订阅源</title>
+  <subtitle>30 家中外主流网站 robots.txt、llms.txt 与五大 AI 爬虫策略每周实测更新 — 晏柯 · MoonLens SEO</subtitle>
+  <updated>2026-12-23T12:53:25.646Z</updated>
+  <link href="https://seo.xylzy.top/feed.xml" rel="self" type="application/atom+xml" />
+  <link href="https://seo.xylzy.top" rel="alternate" type="text/html" />
+  <author>
+    <name>晏柯 · MoonLens SEO</name>
+    <uri>https://seo.xylzy.top</uri>
+  </author>
+  <entry>
+    <id>tag:seo.xylzy.top,2026-12-23:weekly-geo-2026-12-23</id>
+    <title>MoonLens SEO 每周 GEO &amp; AI 爬虫监测周报 (2026-12-23) — 30 站均分 61.80</title>
+    <updated>2026-12-23T12:53:25.646Z</updated>
+    <link href="https://github.com/stemyk8-ops/sitepulse-agentic-seo/releases/tag/weekly-2026-12-23" rel="alternate" />
+    <author>
+      <name>晏柯 · MoonLens SEO</name>
+      <uri>https://seo.xylzy.top</uri>
+    </author>
+    <summary type="text">数据时间 2026-12-23T12:53:25.646Z：30 站 AI 就绪均分 61.80（robots.txt 可读 29/30，有效 llms.txt 9/30：海外 7/15 vs 中文 2/15，封禁 AI 爬虫 2 家）。完整榜单与免费单站体检见 https://seo.xylzy.top。—— 晏柯 · MoonLens SEO</summary>
+  </entry>
+</feed>

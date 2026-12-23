@@ -117,6 +117,14 @@ This repository is a pure static bundle — deploy directly from the repo root w
 
 > Maintained by **晏柯 · MoonLens SEO** / **Yan Ke · MoonLens SEO**
 
+## 引用 / Cite
+
+如果您在论文、技术报告或媒体文章中引用本项目的 30 站 AI 爬虫体检基准数据或工具，请参考 [CITATION.cff](CITATION.cff)（已适配 GitHub Citation 与 Zenodo DOI）：
+
+- **中文引用**：晏柯 · MoonLens SEO (2026). *MoonLens SEO：中外 30 站 AI 爬虫就绪度与 llms.txt 每周基准数据集*. https://seo.xylzy.top ｜ https://github.com/stemyk8-ops/sitepulse-agentic-seo
+- **English Citation**: Yan, K. (2026). *MoonLens SEO: Bilingual AI Crawler Readiness & llms.txt 30-Site Benchmark*. MoonLens SEO. https://seo.xylzy.top | https://github.com/stemyk8-ops/sitepulse-agentic-seo
+- **Atom 变更订阅源**：`https://seo.xylzy.top/feed.xml`
+
 ## License
 
 Apache-2.0 (see `runtime/LICENSE.txt` for the vendored official browser runtime license).
