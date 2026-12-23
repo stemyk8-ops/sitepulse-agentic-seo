@@ -28,8 +28,23 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Backup previous rank-data.json snapshot
+        run: |
+          if [ -f data/rank-data.json ]; then
+            cp data/rank-data.json /tmp/prev-rank-data.json
+            echo "Backed up previous data/rank-data.json to /tmp/prev-rank-data.json"
+          fi
+
       - name: Run 30-site AI crawler audit
         run: node scripts/generate_rank_data.mjs
+
+      - name: Generate weekly diff reports and content pack
+        run: |
+          if [ -f /tmp/prev-rank-data.json ]; then
+            node scripts/generate_weekly_diff.mjs --prev /tmp/prev-rank-data.json
+          else
+            node scripts/generate_weekly_diff.mjs
+          fi
 
       - name: Export CSV, dataset bundle, and update sitemap.xml
         run: |
@@ -60,12 +75,11 @@ jobs:
             console.log({ data_changed: changed, week_tag: tag });
           '
 
-      - name: Commit and push updated data & sitemap
-        if: steps.changes.outputs.data_changed == 'true'
+      - name: Commit and push updated data, sitemap, and weekly reports
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/rank-data.json data/rank-data.csv sitemap.xml
+          git add data/rank-data.json data/rank-data.csv sitemap.xml reports/release-notes.md reports/weekly-content-pack.md
           if ! git diff --cached --quiet; then
             git commit -m "chore(data): weekly AI crawler & GEO refresh (${{ steps.changes.outputs.week_tag }})"
             git push origin HEAD:main
@@ -130,20 +144,24 @@ jobs:
         run: node scripts/weekly_refresh_assets.mjs indexnow
         continue-on-error: true
 
-      - name: Create weekly tag and GitHub Release
-        if: steps.changes.outputs.data_changed == 'true'
+      - name: Create or update weekly GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          WEEK_TAG: ${{ steps.changes.outputs.week_tag }}
         run: |
-          TAG="$WEEK_TAG"
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
-            TAG="${WEEK_TAG}-$(date -u +%Y%m%d%H%M)"
+          RELEASE_TAG="weekly-$(date -u +%Y-%m-%d)"
+          TITLE="MoonLens SEO Weekly GEO Benchmark (${RELEASE_TAG})"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --title "$TITLE" \
+              --notes-file reports/release-notes.md
+            gh release upload "$RELEASE_TAG" \
+              dist/dataset-release/ai_crawler_readiness_2026.json \
+              dist/dataset-release/ai_crawler_readiness_2026.csv \
+              --clobber
+          else
+            gh release create "$RELEASE_TAG" \
+              dist/dataset-release/ai_crawler_readiness_2026.json \
+              dist/dataset-release/ai_crawler_readiness_2026.csv \
+              --title "$TITLE" \
+              --notes-file reports/release-notes.md
           fi
-          git tag -a "$TAG" -m "Weekly GEO & AI Crawler Benchmark $TAG"
-          git push origin "$TAG"
-          gh release create "$TAG" \
-            dist/dataset-release/ai_crawler_readiness_2026.json \
-            dist/dataset-release/ai_crawler_readiness_2026.csv \
-            --title "MoonLens SEO Weekly Benchmark $TAG" \
-            --notes "Automated weekly 30-site AI crawler & llms.txt benchmark refresh by Yan Ke (晏柯) · MoonLens SEO / 月光AI工作室. Live leaderboard: https://seo.xylzy.top/rank/"
