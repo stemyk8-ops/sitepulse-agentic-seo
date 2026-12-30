@@ -1,6 +1,6 @@
 // Boots the official agentify-website browser runtime inside #agent-app.
 // Keeps the page fully usable if the assistant fails to boot.
-import { App } from "./js/app.js";
+import { App } from "./js/app.js?v=20261230";
 
 export class AssistantMount {
   static GREETING = "Hi! I am the MoonLens SEO (小月亮 SEO 体检) agent network (sitepulse_seo). I can inspect your active audit report, switch demo samples, rewrite SEO titles and descriptions, generate llms.txt / JSON-LD / robots.txt, and export a Markdown report with your confirmation.";

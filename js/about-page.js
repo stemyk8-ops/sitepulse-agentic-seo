@@ -1,5 +1,5 @@
 // Bilingual switcher for the static entity profile page (/about/).
-import { resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
+import { resolveInitialLanguage, saveLanguagePreference } from "./i18n.js?v=20261230";
 
 const COPY = {
   zh: {

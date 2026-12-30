@@ -1,5 +1,5 @@
 // Static leaderboard page (/rank/) powered by offline-generated ../data/rank-data.json.
-import { resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
+import { resolveInitialLanguage, saveLanguagePreference } from "./i18n.js?v=20261230";
 
 const BOTS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Bytespider", "OAI-SearchBot"];
 

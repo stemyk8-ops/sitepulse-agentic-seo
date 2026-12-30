@@ -1,5 +1,5 @@
 // Small static doorway: reuses the main workbench through a URL parameter.
-import { ENTRY_FAQ, resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
+import { ENTRY_FAQ, resolveInitialLanguage, saveLanguagePreference } from "./i18n.js?v=20261230";
 
 const isCrawler = location.pathname.includes("/ai-crawler/");
 const COPY = {

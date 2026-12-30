@@ -40,7 +40,7 @@ test("rank/index.html has bilingual metadata, author 晏柯, Dataset+ItemList JS
   assert.match(html, /<meta name="author" content="晏柯（月光AI工作室）">/);
   assert.match(html, /<link rel="canonical" href="https:\/\/seo\.xylzy\.top\/rank\/">/);
   assert.match(html, /class="lang-switch"/);
-  assert.match(html, /src="\.\.\/js\/rank-page\.js"/);
+  assert.match(html, /src="\.\.\/js\/rank-page\.js(?:\?v=[^"]+)?"/);
   assert.ok(html.includes("晏柯"), "rank/index.html must include 晏柯");
 
   const m = html.match(/<script\s+id="rank-jsonld"\s+type="application\/ld\+json">([\s\S]*?)<\/script>/i);

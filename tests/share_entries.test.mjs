@@ -43,7 +43,7 @@ test("two standalone landing pages have canonical URLs, workbench links and site
     const html = fs.readFileSync(path.join(root, slug, "index.html"), "utf8");
     assert.match(html, new RegExp(`https://seo\\.xylzy\\.top/${slug}/`));
     assert.match(html, /href="\.\.\/"/);
-    assert.match(html, /src="\.\.\/js\/entry-page\.js"/);
+    assert.match(html, /src="\.\.\/js\/entry-page\.js(?:\?v=[^"]+)?"/);
     assert.match(html, /id="entry-form"/);
     assert.ok(sitemap.includes(`<loc>https://seo.xylzy.top/${slug}/</loc>`));
   }
@@ -55,7 +55,7 @@ test("entity about page has Person+Organization JSON-LD, sameAs, sitemap, llms.t
   const html = fs.readFileSync(path.join(root, "about/index.html"), "utf8");
   assert.match(html, /<meta name="author" content="晏柯（月光AI工作室）">/);
   assert.match(html, /<link rel="canonical" href="https:\/\/seo\.xylzy\.top\/about\/">/);
-  assert.match(html, /src="\.\.\/js\/about-page\.js"/);
+  assert.match(html, /src="\.\.\/js\/about-page\.js(?:\?v=[^"]+)?"/);
   assert.match(html, /class="lang-switch"/);
 
   const m = html.match(/<script\s+id="entity-jsonld"\s+type="application\/ld\+json">([\s\S]*?)<\/script>/i);

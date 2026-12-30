@@ -1,6 +1,6 @@
 // Registers SitePulse AI operations with the official agentify-website browser runtime.
 // Only names listed in agent-manifest.json actions.agentTools become website_* tools.
-import { App } from "./js/app.js";
+import { App } from "./js/app.js?v=20261230";
 
 class SiteActions {
   static registerActions(actions) {

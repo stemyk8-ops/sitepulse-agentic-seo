@@ -1,4 +1,4 @@
-import { I18N, resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
+import { I18N, resolveInitialLanguage, saveLanguagePreference } from "./i18n.js?v=20261230";
 import { SAMPLES, SAMPLE_LIST } from "./samples.js";
 import { analyzeSite } from "./audit-engine.js";
 import { buildDisplayPreview, generateDownloadFiles } from "./preview-tools.js";
