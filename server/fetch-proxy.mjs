@@ -1,7 +1,7 @@
 // Zero-dependency same-origin URL fetch proxy for MoonLens SEO (小月亮 SEO 体检).
-// Listens on 127.0.0.1:3890 and exposes GET /api/fetch?url=...
-// Strict SSRF protection, manual redirect validation, 15 req/min per-IP rate limit,
-// 8s per-request timeout, and 2MB response body cap.
+// Listens on 127.0.0.1:3890 and exposes GET /api/audit-fetch?url=... (and /api/fetch?url=...).
+// Strict SSRF protection, manual redirect validation (max 3 hops), 15 req/min per-IP rate limit,
+// 5s per-request timeout, and 2MB response body cap.
 
 import http from "node:http";
 import dns from "node:dns/promises";
@@ -10,9 +10,9 @@ import { pathToFileURL } from "node:url";
 
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PORT || 3890);
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 5000;
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
-const MAX_REDIRECTS = 4;
+const MAX_REDIRECTS = 3;
 const RATE_LIMIT = 15;
 const RATE_WINDOW_MS = 60 * 1000;
 const USER_AGENT = "MoonLens-SEO-Audit/1.0 (+https://seo.xylzy.top)";
@@ -259,8 +259,8 @@ export function createFetchProxyHandler({ rateLimiter = createRateLimiter(), loo
       return;
     }
 
-    if (reqUrl.pathname !== "/api/fetch") {
-      sendJson(res, 404, { ok: false, error: "Not found. Use GET /api/fetch?url=https://example.com" });
+    if (reqUrl.pathname !== "/api/audit-fetch" && reqUrl.pathname !== "/api/fetch") {
+      sendJson(res, 404, { ok: false, error: "Not found. Use GET /api/audit-fetch?url=https://example.com" });
       return;
     }
 

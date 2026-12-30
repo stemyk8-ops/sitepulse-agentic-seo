@@ -14,9 +14,46 @@ export class AssistantMount {
     }
   };
 
+  static bootPromise = null;
+  static isZh() {
+    return typeof document !== "undefined" && String(document.documentElement.lang || "").toLowerCase().startsWith("zh");
+  }
+
+  static ensureStarted() {
+    if (!AssistantMount.bootPromise) {
+      AssistantMount.bootPromise = AssistantMount.start().then((engine) => {
+        if (!engine) AssistantMount.bootPromise = null;
+        return engine;
+      });
+    }
+    return AssistantMount.bootPromise;
+  }
+
+  static bindLazyMount() {
+    const drawer = document.getElementById("official-runtime-details");
+    if (!drawer) {
+      void AssistantMount.ensureStarted();
+      return;
+    }
+    if (drawer.open) {
+      void AssistantMount.ensureStarted();
+      return;
+    }
+    drawer.addEventListener("toggle", () => {
+      if (drawer.open) {
+        void AssistantMount.ensureStarted();
+      }
+    });
+  }
+
   static async start() {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
+    if (status) {
+      status.textContent = AssistantMount.isZh()
+        ? "正在按需加载官方多 Agent 运行时…"
+        : "Loading official multi-agent runtime on demand…";
+    }
     try {
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
@@ -30,9 +67,15 @@ export class AssistantMount {
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
       if (status) {
-        status.textContent = needsKey
-          ? "Official runtime ready. Add an Otari / OpenAI / DeepSeek key in AI model settings below, or use the zero-key local chat above."
-          : "Official multi-agent runtime connected to this page.";
+        if (AssistantMount.isZh()) {
+          status.textContent = needsKey
+            ? "官方运行时已就绪。请在下方 AI model settings 中填写 Otari / OpenAI / DeepSeek Key，或直接使用上方免 Key 本地对话。"
+            : "官方多 Agent 运行时已连接本页。";
+        } else {
+          status.textContent = needsKey
+            ? "Official runtime ready. Add an Otari / OpenAI / DeepSeek key in AI model settings below, or use the zero-key local chat above."
+            : "Official multi-agent runtime connected to this page.";
+        }
       }
       if (!needsKey) {
         AssistantMount.greet();
@@ -40,7 +83,9 @@ export class AssistantMount {
       return booted.engine;
     } catch (error) {
       if (status) {
-        status.textContent = "The official agent runtime could not load. You can still use the auditor and zero-key local chat.";
+        status.textContent = AssistantMount.isZh()
+          ? "官方多 Agent 运行时加载失败，仍可正常使用 SEO 体检与免 Key 本地助手。"
+          : "The official agent runtime could not load. You can still use the auditor and zero-key local chat.";
       }
       console.error("Assistant startup failed", error);
       return null;
@@ -196,6 +241,10 @@ export class AssistantMount {
   }
 }
 
-if (typeof window !== "undefined") {
-  await AssistantMount.start();
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => AssistantMount.bindLazyMount(), { once: true });
+  } else {
+    AssistantMount.bindLazyMount();
+  }
 }

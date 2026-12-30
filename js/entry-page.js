@@ -4,7 +4,7 @@ import { ENTRY_FAQ, resolveInitialLanguage, saveLanguagePreference } from "./i18
 const isCrawler = location.pathname.includes("/ai-crawler/");
 const COPY = {
   zh: {
-    crumbParent: "🌙 小月亮百宝箱",
+    crumbParent: "小月亮百宝箱",
     crumbCurrent: "SEO 体检",
     back: "← 返回体检首页", urlLabel: isCrawler ? "被测网页网址" : "网站网址",
     title: isCrawler ? "AI 爬虫 robots.txt 红绿灯检测" : "llms.txt 在线生成器",
@@ -19,10 +19,11 @@ const COPY = {
     steps: isCrawler
       ? ["绿灯：有规则明确允许当前网址。", "红灯：有规则拦截当前网址。", "灰灯：没有匹配的显式规则；若未取得 robots.txt，则只标未知。"]
       : ["输入完整网址，点击生成。", "在体检页查看「一键生成修复文件」中的 llms.txt。", "核对内容后复制或下载，部署到自己的网站根目录。"],
-    backLink: "直接打开完整 SEO + GEO 体检 →"
+    backLink: "直接打开完整 SEO + GEO 体检 →",
+    footerAuthor: "作者：晏柯 · MoonLens SEO"
   },
   en: {
-    crumbParent: "🌙 Moonlight Toolbox",
+    crumbParent: "Moonlight Toolbox",
     crumbCurrent: "MoonLens SEO",
     back: "← Back to audit", urlLabel: isCrawler ? "Page URL to check" : "Website URL",
     title: isCrawler ? "AI Crawler robots.txt Traffic Lights" : "llms.txt Online Generator",
@@ -37,7 +38,8 @@ const COPY = {
     steps: isCrawler
       ? ["Green: a rule explicitly allows this URL.", "Red: a rule blocks this URL.", "Gray: no explicit matching rule; a missing robots.txt is shown as unknown."]
       : ["Enter a full URL and start.", "In the workbench, open llms.txt under Generate Fix Files.", "Review, copy or download it before deploying at your site's root."],
-    backLink: "Open the full SEO + GEO audit →"
+    backLink: "Open the full SEO + GEO audit →",
+    footerAuthor: "Author: Yan Ke · MoonLens SEO"
   }
 };
 function buildFaqJsonLd(items) {
