@@ -4,7 +4,7 @@ import { resolveInitialLanguage, saveLanguagePreference } from "./i18n.js";
 const COPY = {
   zh: {
     pageTitle: "关于作者：晏柯（月光AI工作室）｜小月亮 SEO 体检 · MoonLens SEO",
-    crumbParent: "🌙 小月亮百宝箱",
+    crumbParent: "小月亮百宝箱",
     crumbCurrent: "SEO 体检",
     crumbAbout: "关于作者",
     back: "← 返回体检首页",
@@ -49,11 +49,12 @@ const COPY = {
     profilesNote: "以下链接与页面 JSON-LD 中的 sameAs 字段保持一致，仅列出已公开可访问的官方主页与账号。",
     profileRankLabel: "MoonLens 30 站榜",
     profileToolboxLabel: "小月亮百宝箱",
+    footerAuthor: "作者：晏柯 · MoonLens SEO",
     footerAbout: "关于作者 / About"
   },
   en: {
     pageTitle: "About Yan Ke (Moonlight AI Studio) | MoonLens SEO",
-    crumbParent: "🌙 Moonlight Toolbox",
+    crumbParent: "Moonlight Toolbox",
     crumbCurrent: "MoonLens SEO",
     crumbAbout: "About",
     back: "← Back to audit",
@@ -98,6 +99,7 @@ const COPY = {
     profilesNote: "These public links match the JSON-LD sameAs declarations on this page.",
     profileRankLabel: "MoonLens 30-Site Rank",
     profileToolboxLabel: "Moonlight Toolbox",
+    footerAuthor: "Author: Yan Ke · MoonLens SEO",
     footerAbout: "About / 关于作者"
   }
 };

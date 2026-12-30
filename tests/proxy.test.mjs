@@ -115,12 +115,20 @@ test("proxy handler fetches all 5 public artifacts concurrently and blocks redir
   assert.equal(okRes.json.fetched.llmsTxt, true);
   assert.equal(okRes.json.fetched.agentManifest, false);
 
-  const ssrfRedir = await invoke("/api/fetch?url=https%3A%2F%2Fredir.example%2F");
+  const auditFetchRes = await invoke("/api/audit-fetch?url=https%3A%2F%2Fexample.com%2F");
+  assert.equal(auditFetchRes.statusCode, 200);
+  assert.equal(auditFetchRes.json.ok, true);
+  assert.equal(auditFetchRes.json.fetched.html, true);
+  assert.equal(auditFetchRes.json.fetched.robotsTxt, true);
+  assert.equal(auditFetchRes.json.fetched.llmsTxt, true);
+  assert.equal(auditFetchRes.json.fetched.sitemapXml, true);
+
+  const ssrfRedir = await invoke("/api/audit-fetch?url=https%3A%2F%2Fredir.example%2F");
   assert.equal(ssrfRedir.statusCode, 502);
   assert.equal(ssrfRedir.json.ok, false);
   assert.match(ssrfRedir.json.error, /Blocked/i);
 
-  const ssrfDirect = await invoke("/api/fetch?url=http%3A%2F%2F127.0.0.1%3A8080%2F");
+  const ssrfDirect = await invoke("/api/audit-fetch?url=http%3A%2F%2F127.0.0.1%3A8080%2F");
   assert.equal(ssrfDirect.statusCode, 400);
   assert.equal(ssrfDirect.json.ok, false);
 });

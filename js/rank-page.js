@@ -6,7 +6,7 @@ const BOTS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Bytespider", "OAI-SearchB
 const COPY = {
   zh: {
     pageTitle: "中英文 30 大热门网站 AI 爬虫准备度排行榜 · 晏柯（月光AI工作室）实测",
-    crumbParent: "🌙 小月亮百宝箱",
+    crumbParent: "小月亮百宝箱",
     crumbCurrent: "SEO 体检",
     crumbRank: "排行榜",
     back: "← 返回体检首页",
@@ -52,11 +52,12 @@ const COPY = {
     statusHtmlFallback: "HTML 兜底",
     statusTimeout: "超时",
     statusError: "请求失败",
-    statusEmpty: "空文件"
+    statusEmpty: "空文件",
+    footerAuthor: "作者：晏柯 · MoonLens SEO"
   },
   en: {
     pageTitle: "Top 30 Websites AI Crawler Readiness Leaderboard · Yan Ke (Moonlight AI Studio)",
-    crumbParent: "🌙 Moonlight Toolbox",
+    crumbParent: "Moonlight Toolbox",
     crumbCurrent: "MoonLens SEO",
     crumbRank: "Leaderboard",
     back: "← Back to audit",
@@ -102,7 +103,8 @@ const COPY = {
     statusHtmlFallback: "HTML fallback",
     statusTimeout: "timeout",
     statusError: "error",
-    statusEmpty: "empty"
+    statusEmpty: "empty",
+    footerAuthor: "Author: Yan Ke · MoonLens SEO"
   }
 };
 

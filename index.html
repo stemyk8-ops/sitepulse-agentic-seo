@@ -43,7 +43,10 @@
     <div class="container topbar-inner">
       <div class="brand-stack">
         <nav class="brand-breadcrumb" aria-label="Brand hierarchy">
-          <a class="crumb-parent" href="https://xylzy.top/" target="_blank" rel="noopener" data-i18n="crumbParent">🌙 小月亮百宝箱</a>
+          <a class="crumb-parent" href="https://xylzy.top/" target="_blank" rel="noopener">
+            <svg class="ui-icon crumb-moon-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span data-i18n="crumbParent">小月亮百宝箱</span>
+          </a>
           <span class="crumb-sep" aria-hidden="true">›</span>
           <a class="crumb-current" href="./" data-i18n="crumbCurrent">SEO 体检</a>
         </nav>
@@ -59,300 +62,412 @@
               <stop offset="55%" stop-color="#fde68a"/>
               <stop offset="100%" stop-color="#93c5fd"/>
             </linearGradient>
-            <filter id="ml-glow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="2" result="blur"/>
-              <feMerge>
-                <feMergeNode in="blur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
           </defs>
           <rect width="64" height="64" rx="15" fill="url(#ml-bg)"/>
           <circle cx="30" cy="30" r="19" stroke="#60a5fa" stroke-width="2.4" stroke-opacity="0.72"/>
           <path d="M44 44l9 9" stroke="#93c5fd" stroke-width="4.2" stroke-linecap="round"/>
-          <path d="M35.5 19.2A12.2 12.2 0 1 0 38.6 38.6a9.6 9.6 0 1 1-3.1-19.4Z" fill="url(#ml-moon)" filter="url(#ml-glow)"/>
+          <path d="M35.5 19.2A12.2 12.2 0 1 0 38.6 38.6a9.6 9.6 0 1 1-3.1-19.4Z" fill="url(#ml-moon)"/>
           <circle cx="39" cy="21" r="1.7" fill="#fef9c3"/>
           <circle cx="43.5" cy="25.5" r="1" fill="#e0f2fe" fill-opacity="0.9"/>
         </svg>
         <span class="brand-text">
-          <span class="brand-name" data-i18n="brand">小月亮 SEO 体检</span>
+          <span class="brand-name">
+            <span class="brand-name-full" data-i18n="brand">小月亮 SEO 体检</span>
+            <span class="brand-name-short" data-i18n="brandShort">小月亮 SEO</span>
+          </span>
           <span class="brand-sub" data-i18n="brandSub">小月亮百宝箱 · 免费网站 SEO &amp; AI 收录诊断</span>
         </span>
       </a>
       </div>
-      <nav class="topnav" aria-label="Primary navigation">
+      <nav class="topnav" id="report-topnav" aria-label="Primary navigation" hidden>
         <a href="#audit-section" data-i18n="navAudit">体检工作台</a>
         <a href="#fixes-section" data-i18n="navFixes">修复代码包</a>
         <a href="#assistant" data-i18n="navAgent">Agent 对话</a>
       </nav>
       <div class="header-controls">
         <div class="view-switch" role="group" aria-label="View mode switch">
-          <button type="button" data-view-btn="beginner" aria-pressed="true" class="active" data-i18n="viewBeginner">小白模式</button>
-          <button type="button" data-view-btn="pro" aria-pressed="false" data-i18n="viewPro">专业模式</button>
+          <button type="button" data-view-btn="beginner" aria-pressed="true" class="active"><span class="ctrl-full" data-i18n="viewBeginner">小白模式</span><span class="ctrl-short" data-i18n="viewBeginnerShort">小白</span></button>
+          <button type="button" data-view-btn="pro" aria-pressed="false"><span class="ctrl-full" data-i18n="viewPro">专业模式</span><span class="ctrl-short" data-i18n="viewProShort">专业</span></button>
         </div>
         <div class="lang-switch" role="group" aria-label="Language switch">
           <button type="button" data-lang-btn="zh" aria-pressed="true" class="active">中文</button>
-          <button type="button" data-lang-btn="en" aria-pressed="false">English</button>
+          <button type="button" data-lang-btn="en" aria-pressed="false"><span class="ctrl-full">English</span><span class="ctrl-short">EN</span></button>
         </div>
       </div>
     </div>
   </header>
 
-  <main class="container main-content">
-    <section id="audit-section" class="workspace-header">
-      <h1 data-i18n="heroTitle">小月亮 SEO 体检</h1>
-      <p class="lead-copy" data-i18n="heroLead">小月亮百宝箱 · 免费网站 SEO &amp; AI 收录诊断。本地确定性规则秒级打分，自动生成可复制的 Meta、JSON-LD、robots.txt、llms.txt 与 AI 编程助手修复提示词。</p>
-      <div id="beginner-banner" class="beginner-banner">
-        <strong data-i18n="beginnerBannerTitle">大白话体检模式已开启</strong>
-        <span data-i18n="beginnerBannerDesc">已自动把所有专业术语翻译成生活比喻，告诉你「不改会怎样」，并帮你生成丢给 AI 编程助手就能自动修好的提示词。</span>
-      </div>
-    </section>
-
-    <section class="panel input-panel" aria-label="Audit input">
-      <div class="samples-bar">
-        <span class="samples-label" data-i18n="samplesTitle">一键体验真实样本</span>
-        <div class="samples-list" role="group">
-          <button type="button" class="sample-btn active" data-sample-btn="xylzy">
-            <strong data-i18n="sampleXylzy">xylzy.top 真实快照</strong>
-            <span data-i18n="sampleXylzyDesc">国内效率工具站，AI 爬虫与 llms.txt 友好，缺 OG / JSON-LD / Agent 清单</span>
-          </button>
-          <button type="button" class="sample-btn" data-sample-btn="export_b2b">
-            <strong data-i18n="sampleExport">外贸 B2B 独立站</strong>
-            <span data-i18n="sampleExportDesc">CNC 精密零件出口站，基础 SEO 扎实，缺 llms.txt 且拦截部分 AI 爬虫</span>
-          </button>
-          <button type="button" class="sample-btn" data-sample-btn="missing_seo">
-            <strong data-i18n="sampleMissing">常见缺失 SEO 站</strong>
-            <span data-i18n="sampleMissingDesc">典型 SPA 落地页，缺失描述、H1、Alt、结构化数据与 AI 协议文件</span>
-          </button>
-        </div>
+  <main class="container main-content is-landing" id="main-content">
+    <section id="audit-section" class="hero-stage" aria-label="Audit input">
+      <div class="workspace-header" id="hero-header">
+        <h1 data-i18n="heroTitle">小月亮 SEO 体检</h1>
+        <p class="lead-copy" data-i18n="heroLead">免费网站 SEO 与 AI 收录（GEO）诊断 · 本地规则秒级打分并生成一键修复方案</p>
       </div>
 
-      <div class="input-controls">
-        <div class="segmented" role="group" aria-label="Input mode">
-          <button type="button" data-mode-btn="url" aria-pressed="true" class="active" data-i18n="modeUrl">网址 URL 检测</button>
-          <button type="button" data-mode-btn="html" aria-pressed="false" data-i18n="modeHtml">粘贴源码 HTML</button>
-        </div>
-        <button type="button" class="btn-primary" id="run-audit-btn" data-i18n="runAudit">开始智能体检</button>
-      </div>
-
-      <div id="mode-url-pane" class="mode-pane">
-        <label class="field-label" for="url-input" data-i18n="urlLabel">目标网站网址</label>
-        <input id="url-input" type="url" class="text-input" data-i18n-placeholder="urlPlaceholder" placeholder="例如 https://xylzy.top">
-        <p class="field-hint" data-i18n="urlHint">尝试直接抓取公开页面与 robots.txt / sitemap.xml / llms.txt。若遇浏览器跨域限制，会自动提示并保留一键粘贴源码入口。</p>
-      </div>
-
-      <div id="mode-html-pane" class="mode-pane" hidden>
-        <label class="field-label" for="html-input" data-i18n="htmlLabel">网页 HTML 源码</label>
-        <textarea id="html-input" class="code-textarea" rows="8" data-i18n-placeholder="htmlPlaceholder" placeholder="粘贴完整 HTML（含 <head> 和 <body>）..."></textarea>
-      </div>
-
-      <details class="extra-fields">
-        <summary data-i18n="extraToggle">补充 robots.txt / llms.txt / sitemap.xml / agent-manifest.json（可选）</summary>
-        <div class="extra-grid">
-          <div>
-            <label class="field-label" for="robots-input" data-i18n="robotsLabel">robots.txt 内容</label>
-            <textarea id="robots-input" class="code-textarea" rows="5"></textarea>
+      <div class="hero-search-shell">
+        <form id="hero-audit-form" class="hero-search-bar glass-surface" novalidate>
+          <div class="hero-input-row">
+            <span class="hero-search-icon" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7.5"/>
+                <path d="M20 20l-3.8-3.8"/>
+              </svg>
+            </span>
+            <label class="sr-only" for="url-input" data-i18n="urlLabel">目标网站网址</label>
+            <input id="url-input" type="url" class="hero-url-input" autocomplete="url" inputmode="url" data-i18n-placeholder="urlPlaceholder" placeholder="输入网站网址，例如 https://xylzy.top">
           </div>
-          <div>
-            <label class="field-label" for="llms-input" data-i18n="llmsLabel">llms.txt 内容</label>
-            <textarea id="llms-input" class="code-textarea" rows="5"></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="sitemap-input" data-i18n="sitemapLabel">sitemap.xml 内容或地址</label>
-            <textarea id="sitemap-input" class="code-textarea" rows="4"></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="manifest-input" data-i18n="manifestLabel">agent-manifest.json 内容（Agentic Web 描述文件）</label>
-            <textarea id="manifest-input" class="code-textarea" rows="4"></textarea>
-          </div>
-        </div>
-      </details>
-
-      <div id="fetch-notice" class="notice" hidden></div>
-    </section>
-
-    <div id="share-report-bar" class="share-report-bar" hidden>
-      <span data-i18n="shareReportHint">分享当前检测网址；打开链接会重新体检，不是固定报告快照。</span>
-      <button type="button" class="btn-secondary" id="copy-share-link-btn" data-i18n="shareReportBtn">复制分享链接</button>
-    </div>
-    <section class="panel" id="scorecard" aria-label="Health score summary"></section>
-
-    <section class="panel" id="display-preview-section" aria-labelledby="display-preview-heading" hidden>
-      <div class="section-head"><div>
-        <h2 id="display-preview-heading" data-i18n="previewTitle">搜索与 AI 展示预览</h2>
-        <p class="section-sub" data-i18n="previewNote">仅按抓取内容模拟，实际搜索摘要、社交封面和 AI 引用不受本站控制。</p>
-      </div></div>
-      <div id="display-preview" class="preview-grid"></div>
-    </section>
-
-    <section class="panel top-wins-panel" id="top-wins-section" aria-labelledby="top-wins-heading">
-      <div class="section-head">
-        <div>
-          <h2 id="top-wins-heading" data-i18n="topWinsTitle">最优先修的 3 件事（快速提分清单）</h2>
-          <p class="section-sub" data-i18n="topWinsLead">按预计能涨多少分从高到低排好，不用全懂，照着改这 3 项最划算。</p>
-        </div>
-        <button type="button" class="btn-primary" id="jump-prompt-btn" data-i18n="topWinsActionBtn">去复制 AI 修复提示词</button>
-      </div>
-      <div id="top-wins-list" class="top-wins-grid"></div>
-    </section>
-
-    <section class="panel" id="crawler-matrix-section" aria-labelledby="crawler-heading" hidden>
-      <div class="section-head">
-        <div>
-          <h2 id="crawler-heading" data-i18n="crawlerTitle">AI 爬虫红绿灯放行矩阵</h2>
-          <p class="section-sub" id="crawler-lead-beginner" data-i18n="crawlerLeadBeginner">这就是网站的「门卫名单」：决定了谷歌、微软、ChatGPT、Claude、Perplexity、字节豆包等机器人能不能进门收录你。</p>
-        </div>
-      </div>
-      <p class="section-sub" data-i18n="crawlerScope">仅表示当前被测 URL 的 robots.txt 文本匹配；未提供文件时无法判断，并不等于爬虫实际抓取或索引。</p>
-      <div id="crawler-matrix" class="matrix-grid"></div>
-      <details class="matrix-details"><summary data-i18n="crawlerDetails">查看匹配规则明细</summary><div class="table-wrap">
-        <table class="crawler-table">
-          <thead>
-            <tr>
-              <th data-i18n="crawlerColBot">爬虫名称</th>
-              <th data-i18n="crawlerColOwner">所属平台</th>
-              <th data-i18n="crawlerColStatus">robots.txt 状态</th>
-              <th data-i18n="crawlerColRule">命中规则</th>
-            </tr>
-          </thead>
-          <tbody id="crawler-tbody"></tbody>
-        </table>
-      </div></details>
-    </section>
-
-    <section class="panel" aria-labelledby="findings-heading">
-      <div class="section-head">
-        <h2 id="findings-heading" data-i18n="findingsTitle">四维诊断明细</h2>
-        <div class="segmented compact" role="group" aria-label="Filter findings">
-          <button type="button" data-filter-btn="all" aria-pressed="true" class="active" data-i18n="filterAll">全部</button>
-          <button type="button" data-filter-btn="fail" aria-pressed="false" data-i18n="filterFail">缺失</button>
-          <button type="button" data-filter-btn="warn" aria-pressed="false" data-i18n="filterWarn">待优化</button>
-          <button type="button" data-filter-btn="pass" aria-pressed="false" data-i18n="filterPass">通过</button>
-        </div>
-      </div>
-      <div id="findings-list" class="findings-list"></div>
-    </section>
-
-    <section class="panel" id="download-fixes-section" aria-labelledby="download-fixes-heading" hidden>
-      <div class="section-head"><div>
-        <h2 id="download-fixes-heading" data-i18n="downloadFixTitle">一键生成修复文件</h2>
-        <p class="section-sub" data-i18n="downloadFixNote">来自本次抓取；robots.txt 保留原有规则。下载后先人工核对再部署，llms.txt 并非 Google 收录要求。</p>
-      </div></div>
-      <div class="fix-toolbar">
-        <div class="tabs" role="tablist" aria-label="Generated files">
-          <button type="button" role="tab" data-download-tab="llmsTxt" aria-selected="true" class="active">llms.txt</button>
-          <button type="button" role="tab" data-download-tab="robotsTxt" aria-selected="false">robots.txt</button>
-          <button type="button" role="tab" data-download-tab="jsonLd" aria-selected="false">WebSite JSON-LD</button>
-        </div>
-        <div class="fix-actions">
-          <button type="button" class="btn-secondary" id="copy-download-btn" data-i18n="copyBtn">复制代码</button>
-          <button type="button" class="btn-primary" id="download-fix-btn" data-i18n="downloadBtn">下载文件</button>
-        </div>
-      </div>
-      <pre class="code-viewer"><code id="download-fix-output"></code></pre>
-    </section>
-
-    <section id="fixes-section" class="panel" aria-labelledby="fixes-heading">
-      <div class="section-head">
-        <div>
-          <h2 id="fixes-heading" data-i18n="fixTitle">一键修复代码包</h2>
-          <p class="section-sub" data-i18n="fixLead">依据当前体检结果自动生成，可直接复制上线或导出完整 Markdown 诊断报告。</p>
-        </div>
-        <div class="fix-actions">
-          <button type="button" class="btn-secondary" id="copy-all-fixes-btn" data-i18n="copyAllBtn">复制全部代码包</button>
-          <button type="button" class="btn-primary" id="export-md-btn" data-i18n="exportMdBtn">导出 Markdown 报告</button>
-        </div>
-      </div>
-      <div id="ai-prompt-card" class="ai-prompt-card">
-        <div class="ai-prompt-head">
-          <div>
-            <h3 data-i18n="promptBoxTitle">一键复制给 AI 编程助手的修复提示词</h3>
-            <p class="section-sub" data-i18n="promptBoxLead">不会写代码？点一下复制，直接粘贴给 Cursor / TRAE / Bolt / Ant / ChatGPT，它就会照着帮你把网站一次修好。</p>
-          </div>
-          <button type="button" class="btn-primary" id="copy-ai-prompt-btn" data-i18n="promptCopyBtn">复制修复提示词</button>
-        </div>
-        <pre class="code-viewer prompt-viewer"><code id="ai-prompt-output"></code></pre>
-      </div>
-
-      <details id="ai-prompt-pro-details" class="pro-prompt-details" hidden>
-        <summary data-i18n="promptSummaryPro">展开大白话 AI 修复提示词（给 Cursor / TRAE / Bolt / Ant）</summary>
-        <div class="pro-prompt-inner">
-          <button type="button" class="btn-secondary" id="copy-ai-prompt-pro-btn" data-i18n="promptCopyBtn">复制修复提示词</button>
-          <pre class="code-viewer prompt-viewer"><code id="ai-prompt-pro-output"></code></pre>
-        </div>
-      </details>
-
-      <div class="fix-toolbar">
-        <div class="tabs" role="tablist">
-          <button type="button" role="tab" data-fix-tab="headTags" aria-selected="true" class="active" data-i18n="tabHead">&lt;head&gt; Meta 标签</button>
-          <button type="button" role="tab" data-fix-tab="jsonLd" aria-selected="false" data-i18n="tabJsonld">JSON-LD 结构化</button>
-          <button type="button" role="tab" data-fix-tab="robotsTxt" aria-selected="false" data-i18n="tabRobots">robots.txt</button>
-          <button type="button" role="tab" data-fix-tab="llmsTxt" aria-selected="false" data-i18n="tabLlms">llms.txt</button>
-        </div>
-        <button type="button" class="btn-secondary" id="copy-fix-btn" data-i18n="copyBtn">复制代码</button>
-      </div>
-      <pre class="code-viewer"><code id="fix-code-output"></code></pre>
-    </section>
-
-    <section id="assistant" class="panel assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading" data-i18n="agentTitle">内置 Agent 智能对话区</h2>
-      <p class="section-sub" data-i18n="agentLead">无需 API Key 即可用本地确定性规则问答；填入 Otari / OpenAI / DeepSeek Key 后可启用下方官方规范多 Agent 深度优化。</p>
-
-      <div class="local-chat-box">
-        <div class="local-chat-head">
-          <h3 data-i18n="localChatHeading">免 Key 即刻体验（本地规则引擎）</h3>
-          <button type="button" class="btn-mini" id="local-chat-reset" data-i18n="localChatReset">清空对话</button>
-        </div>
-        <div class="prompt-row">
-          <button type="button" class="prompt-chip" data-local-prompt="promptTitleDesc" data-i18n="promptTitleDesc">帮我重写更适合谷歌 SEO 的标题和描述</button>
-          <button type="button" class="prompt-chip" data-local-prompt="promptLlms" data-i18n="promptLlms">帮我生成这个站的 llms.txt</button>
-          <button type="button" class="prompt-chip" data-local-prompt="promptCrawlers" data-i18n="promptCrawlers">哪些 AI 爬虫被拦截或受限了？</button>
-          <button type="button" class="prompt-chip" data-local-prompt="promptPriority" data-i18n="promptPriority">按优先级给我前 5 条修复清单</button>
-          <button type="button" class="prompt-chip" data-local-prompt="promptAgentic" data-i18n="promptAgentic">怎么让我的站符合 Agentic Web 规范？</button>
-        </div>
-        <div id="local-chat-log" class="local-chat-log" role="log" aria-live="polite"></div>
-        <form id="local-chat-form" class="local-chat-form">
-          <input id="local-chat-input" type="text" class="text-input" data-i18n-placeholder="localChatPlaceholder" placeholder="例如：帮我重写更适合谷歌 SEO 的标题和描述">
-          <button type="submit" class="btn-primary" data-i18n="localChatSend">发送</button>
+          <button type="submit" class="btn-primary hero-audit-btn" id="run-audit-btn" data-i18n="runAudit">开始智能体检</button>
         </form>
-      </div>
 
-      <div class="runtime-divider">
-        <h3 data-i18n="officialRuntimeHeading">官方规范多 Agent 运行时（BYOK 可选）</h3>
-        <p class="assistant-note" data-i18n="officialRuntimeNote">基于 cognizant-ai-labs/agentic-web 官方 browser runtime（支持 Mozilla Otari / OpenAI / DeepSeek / OpenRouter）。你的对话和当前体检数据仅发送到你在下方设置中自选的模型接口；导出文件前会弹出浏览器确认框。</p>
-      </div>
-
-      <div class="provider-guide">
-        <div class="provider-guide-title" data-i18n="providerGuideTitle">API Key 快速配置参考（粘贴到下方 AI model settings）</div>
-        <div id="provider-guide-grid" class="provider-guide-grid"></div>
-      </div>
-
-      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
+        <div class="samples-pills" role="group" aria-label="Sample websites">
+          <span class="samples-pills-label" data-i18n="samplesTitle">试试示例：</span>
+          <button type="button" class="sample-pill glass-surface" data-sample-btn="xylzy" data-i18n-title="sampleXylzyDesc" title="国内效率工具站，AI 爬虫与 llms.txt 友好，缺 OG / JSON-LD / Agent 清单">
+            <span class="pill-dot pill-dot-blue" aria-hidden="true"></span>
+            <span data-i18n="sampleXylzy">体验 xylzy.top</span>
+          </button>
+          <button type="button" class="sample-pill glass-surface" data-sample-btn="export_b2b" data-i18n-title="sampleExportDesc" title="CNC 精密零件出口站，基础 SEO 扎实，缺 llms.txt 且拦截部分 AI 爬虫">
+            <span class="pill-dot pill-dot-amber" aria-hidden="true"></span>
+            <span data-i18n="sampleExport">外贸站示例</span>
+          </button>
+          <button type="button" class="sample-pill glass-surface" data-sample-btn="missing_seo" data-i18n-title="sampleMissingDesc" title="典型 SPA 落地页，缺失描述、H1、Alt、结构化数据与 AI 协议文件">
+            <span class="pill-dot pill-dot-alert" aria-hidden="true"></span>
+            <span data-i18n="sampleMissing">典型问题站</span>
+          </button>
         </div>
-        <div data-ns-slot="settings"></div>
+
+        <details id="manual-source-drawer" class="manual-drawer">
+          <summary class="manual-drawer-summary">
+            <svg class="ui-icon manual-drawer-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            <span data-i18n="manualDrawerToggle">跨域或本地调试？展开手动粘贴源码</span>
+          </summary>
+          <div class="manual-drawer-body panel glass-surface">
+            <p class="field-hint manual-drawer-hint" data-i18n="urlHint">优先通过服务端 SSRF 安全代理 /api/audit-fetch 并发获取目标页 HTML 与协议文件；若目标站拦截或本地调试，可直接在此粘贴源码进行离线体检。</p>
+            <div class="manual-html-field">
+              <label class="field-label" for="html-input" data-i18n="htmlLabel">网页 HTML 源码</label>
+              <textarea id="html-input" class="code-textarea" rows="7" data-i18n-placeholder="htmlPlaceholder" placeholder="粘贴完整 HTML（含 <head> 和 <body>）..."></textarea>
+            </div>
+            <div class="extra-grid">
+              <div>
+                <label class="field-label" for="robots-input" data-i18n="robotsLabel">robots.txt 内容</label>
+                <textarea id="robots-input" class="code-textarea" rows="4"></textarea>
+              </div>
+              <div>
+                <label class="field-label" for="llms-input" data-i18n="llmsLabel">llms.txt 内容</label>
+                <textarea id="llms-input" class="code-textarea" rows="4"></textarea>
+              </div>
+              <div>
+                <label class="field-label" for="sitemap-input" data-i18n="sitemapLabel">sitemap.xml 内容或地址</label>
+                <textarea id="sitemap-input" class="code-textarea" rows="3"></textarea>
+              </div>
+              <div>
+                <label class="field-label" for="manifest-input" data-i18n="manifestLabel">agent-manifest.json 内容（Agentic Web 描述文件）</label>
+                <textarea id="manifest-input" class="code-textarea" rows="3"></textarea>
+              </div>
+            </div>
+            <div class="manual-drawer-actions">
+              <button type="button" class="btn-primary" id="run-manual-audit-btn" data-i18n="runManualAudit">使用粘贴源码开始体检</button>
+            </div>
+          </div>
+        </details>
+
+        <div id="fetch-notice" class="notice" hidden></div>
       </div>
     </section>
+
+    <section id="hero-bento-showcase" class="bento-showcase" aria-label="Core diagnostic capabilities">
+      <article class="bento-card glass-surface">
+        <div class="bento-card-head">
+          <span class="bento-icon-wrap" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2.5"/></svg>
+          </span>
+          <div>
+            <h2 data-i18n="bentoCrawlerTitle">7 大 AI 爬虫红绿灯</h2>
+            <p data-i18n="bentoCrawlerSub">按 robots.txt 精准判定放行与误拦</p>
+          </div>
+        </div>
+        <div class="bento-crawler-demo" aria-hidden="true">
+          <span class="bento-bot is-ok"><i class="bento-dot"></i>Googlebot</span>
+          <span class="bento-bot is-ok"><i class="bento-dot"></i>Bingbot</span>
+          <span class="bento-bot is-ok"><i class="bento-dot"></i>GPTBot</span>
+          <span class="bento-bot is-ok"><i class="bento-dot"></i>ClaudeBot</span>
+          <span class="bento-bot is-ok"><i class="bento-dot"></i>PerplexityBot</span>
+          <span class="bento-bot is-warn"><i class="bento-dot"></i>Bytespider</span>
+          <span class="bento-bot is-ok"><i class="bento-dot"></i>OAI-SearchBot</span>
+        </div>
+      </article>
+
+      <article class="bento-card glass-surface">
+        <div class="bento-card-head">
+          <span class="bento-icon-wrap" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </span>
+          <div>
+            <h2 data-i18n="bentoHtmlTitle">无 JS 原始 HTML 对比</h2>
+            <p data-i18n="bentoHtmlSub">直观排查爬虫首抓是否拿到完整正文</p>
+          </div>
+        </div>
+        <div class="bento-bars-demo" aria-hidden="true">
+          <div class="bento-bar-row">
+            <div class="bento-bar-meta">
+              <span data-i18n="bentoSsrLabel">SSR 直出正文</span>
+              <strong class="tone-pass" data-i18n="bentoSsrVal">正常 · 1420字</strong>
+            </div>
+            <div class="bento-bar-track"><span class="bento-bar-fill fill-pass" style="transform:scaleX(0.92)"></span></div>
+          </div>
+          <div class="bento-bar-row">
+            <div class="bento-bar-meta">
+              <span data-i18n="bentoSpaLabel">空壳 SPA 源码</span>
+              <strong class="tone-fail" data-i18n="bentoSpaVal">偏少 · 42字</strong>
+            </div>
+            <div class="bento-bar-track"><span class="bento-bar-fill fill-fail" style="transform:scaleX(0.12)"></span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card glass-surface">
+        <div class="bento-card-head">
+          <span class="bento-icon-wrap" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </span>
+          <div>
+            <h2 data-i18n="bentoCodeTitle">llms.txt 与 JSON-LD 生成</h2>
+            <p data-i18n="bentoCodeSub">开箱即用的结构化与 AI 索引补丁</p>
+          </div>
+        </div>
+        <div class="bento-code-demo" aria-hidden="true">
+          <div class="bento-code-top">
+            <span class="mac-dot mac-red"></span>
+            <span class="mac-dot mac-yellow"></span>
+            <span class="mac-dot mac-green"></span>
+            <span class="bento-code-file mono">llms.txt · JSON-LD</span>
+          </div>
+          <pre class="bento-code-pre"><code><span class="tok-head"># MoonLens SEO</span>
+<span class="tok-quote">&gt; Free SEO &amp; AI GEO Audit</span>
+<span class="tok-key">"@type"</span>: <span class="tok-str">"WebSite"</span></code></pre>
+        </div>
+      </article>
+    </section>
+
+    <div id="stage-host" class="stage-host">
+      <section id="scan-stage" class="panel glass-surface scan-stage" aria-live="polite" aria-label="Scanning progress" hidden>
+        <div class="liquid-stage-inner">
+          <div class="liquid-ring-wrap">
+            <svg class="liquid-ring-svg" viewBox="0 0 124 124" width="124" height="124" aria-hidden="true">
+              <defs>
+                <linearGradient id="liquid-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#1e3a8a"/>
+                  <stop offset="52%" stop-color="#2563eb"/>
+                  <stop offset="100%" stop-color="#38bdf8"/>
+                </linearGradient>
+              </defs>
+              <circle class="liquid-ring-track" cx="62" cy="62" r="54" fill="none" stroke-width="6"/>
+              <circle id="liquid-ring-arc" class="liquid-ring-arc" cx="62" cy="62" r="54" fill="none" stroke="url(#liquid-ring-grad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29" transform="rotate(-90 62 62)"/>
+              <path id="liquid-check-path" class="liquid-check-path" d="M39 63.5 L55 79.5 L86 46.5" fill="none"/>
+            </svg>
+            <div class="liquid-ring-center">
+              <div class="odo-wheel" id="scan-odometer" aria-label="Overall score">
+                <div class="odo-digit-window odo-hundreds" id="odo-hundreds" hidden>
+                  <div class="odo-digit-track"><div class="odo-digit-cell">1</div></div>
+                </div>
+                <div class="odo-digit-window" id="odo-tens">
+                  <div class="odo-digit-track" id="odo-tens-track">
+                    <div class="odo-digit-cell">0</div><div class="odo-digit-cell">1</div><div class="odo-digit-cell">2</div><div class="odo-digit-cell">3</div><div class="odo-digit-cell">4</div>
+                    <div class="odo-digit-cell">5</div><div class="odo-digit-cell">6</div><div class="odo-digit-cell">7</div><div class="odo-digit-cell">8</div><div class="odo-digit-cell">9</div>
+                  </div>
+                </div>
+                <div class="odo-digit-window" id="odo-ones">
+                  <div class="odo-digit-track" id="odo-ones-track">
+                    <div class="odo-digit-cell">0</div><div class="odo-digit-cell">1</div><div class="odo-digit-cell">2</div><div class="odo-digit-cell">3</div><div class="odo-digit-cell">4</div>
+                    <div class="odo-digit-cell">5</div><div class="odo-digit-cell">6</div><div class="odo-digit-cell">7</div><div class="odo-digit-cell">8</div><div class="odo-digit-cell">9</div>
+                    <div class="odo-digit-cell">0</div><div class="odo-digit-cell">1</div><div class="odo-digit-cell">2</div><div class="odo-digit-cell">3</div><div class="odo-digit-cell">4</div>
+                    <div class="odo-digit-cell">5</div><div class="odo-digit-cell">6</div><div class="odo-digit-cell">7</div><div class="odo-digit-cell">8</div><div class="odo-digit-cell">9</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <h2 class="liquid-stage-title" id="scan-stage-title" data-i18n="scanStageTitle">正在进行智能体检…</h2>
+          <p class="liquid-stage-url mono" id="scan-target-host"></p>
+        </div>
+      </section>
+
+      <div id="audit-report-area" class="audit-report-area" hidden>
+        <div id="beginner-banner" class="beginner-banner">
+          <strong data-i18n="beginnerBannerTitle">大白话体检模式已开启</strong>
+          <span data-i18n="beginnerBannerDesc">已自动把所有专业术语翻译成生活比喻，告诉你「不改会怎样」，并帮你生成丢给 AI 编程助手就能自动修好的提示词。</span>
+        </div>
+
+        <div id="share-report-bar" class="share-report-bar glass-surface" hidden>
+          <span data-i18n="shareReportHint">分享当前检测网址；打开链接会重新体检，不是固定报告快照。</span>
+          <button type="button" class="btn-secondary copy-morph-btn" id="copy-share-link-btn" data-i18n="shareReportBtn">复制分享链接</button>
+        </div>
+        <section class="panel glass-surface" id="scorecard" aria-label="Health score summary"></section>
+
+        <section class="panel glass-surface" id="display-preview-section" aria-labelledby="display-preview-heading" hidden>
+          <div class="section-head"><div>
+            <h2 id="display-preview-heading" data-i18n="previewTitle">搜索与 AI 展示预览</h2>
+            <p class="section-sub" data-i18n="previewNote">仅按抓取内容模拟，实际搜索摘要、社交封面和 AI 引用不受本站控制。</p>
+          </div></div>
+          <div id="display-preview" class="preview-grid"></div>
+        </section>
+
+        <section class="panel glass-surface top-wins-panel" id="top-wins-section" aria-labelledby="top-wins-heading">
+          <div class="section-head">
+            <div>
+              <h2 id="top-wins-heading" data-i18n="topWinsTitle">最优先修的 3 件事（快速提分清单）</h2>
+              <p class="section-sub" data-i18n="topWinsLead">按预计能涨多少分从高到低排好，不用全懂，照着改这 3 项最划算。</p>
+            </div>
+            <button type="button" class="btn-primary" id="jump-prompt-btn" data-i18n="topWinsActionBtn">去复制 AI 修复提示词</button>
+          </div>
+          <div id="top-wins-list" class="top-wins-grid"></div>
+        </section>
+
+        <section class="panel glass-surface" id="crawler-matrix-section" aria-labelledby="crawler-heading" hidden>
+          <div class="section-head">
+            <div>
+              <h2 id="crawler-heading" data-i18n="crawlerTitle">AI 爬虫红绿灯放行矩阵</h2>
+              <p class="section-sub" id="crawler-lead-beginner" data-i18n="crawlerLeadBeginner">这就是网站的「门卫名单」：决定了谷歌、微软、ChatGPT、Claude、Perplexity、字节豆包等机器人能不能进门收录你。</p>
+            </div>
+          </div>
+          <p class="section-sub" data-i18n="crawlerScope">仅表示当前被测 URL 的 robots.txt 文本匹配；未提供文件时无法判断，并不等于爬虫实际抓取或索引。</p>
+          <div id="crawler-matrix" class="matrix-grid"></div>
+          <details class="matrix-details"><summary data-i18n="crawlerDetails">查看匹配规则明细</summary><div class="table-wrap">
+            <table class="crawler-table">
+              <thead>
+                <tr>
+                  <th data-i18n="crawlerColBot">爬虫名称</th>
+                  <th data-i18n="crawlerColOwner">所属平台</th>
+                  <th data-i18n="crawlerColStatus">robots.txt 状态</th>
+                  <th data-i18n="crawlerColRule">命中规则</th>
+                </tr>
+              </thead>
+              <tbody id="crawler-tbody"></tbody>
+            </table>
+          </div></details>
+        </section>
+
+        <section class="panel glass-surface" id="findings-section" aria-labelledby="findings-heading">
+          <div class="section-head">
+            <h2 id="findings-heading" data-i18n="findingsTitle">四维诊断明细</h2>
+            <div class="segmented compact" role="group" aria-label="Filter findings">
+              <button type="button" data-filter-btn="all" aria-pressed="true" class="active" data-i18n="filterAll">全部</button>
+              <button type="button" data-filter-btn="fail" aria-pressed="false" data-i18n="filterFail">缺失</button>
+              <button type="button" data-filter-btn="warn" aria-pressed="false" data-i18n="filterWarn">待优化</button>
+              <button type="button" data-filter-btn="pass" aria-pressed="false" data-i18n="filterPass">通过</button>
+            </div>
+          </div>
+          <div id="findings-list" class="findings-list"></div>
+        </section>
+
+        <section id="fixes-section" class="panel glass-surface" aria-labelledby="fixes-heading">
+          <div class="section-head">
+            <div>
+              <h2 id="fixes-heading" data-i18n="fixTitle">一键修复代码包</h2>
+              <p class="section-sub" data-i18n="fixLead">依据当前体检结果自动生成，单窗切换 llms.txt、robots.txt、JSON-LD 与 AI 修复提示词，可直接复制或下载部署。</p>
+            </div>
+            <div class="fix-actions">
+              <button type="button" class="btn-secondary copy-morph-btn" id="copy-all-fixes-btn" data-i18n="copyAllBtn">复制全部代码包</button>
+              <button type="button" class="btn-primary" id="export-md-btn" data-i18n="exportMdBtn">导出 Markdown 报告</button>
+            </div>
+          </div>
+
+          <div class="macos-code-window">
+            <div class="macos-window-bar">
+              <div class="macos-lights" aria-hidden="true">
+                <span class="mac-dot mac-red"></span>
+                <span class="mac-dot mac-yellow"></span>
+                <span class="mac-dot mac-green"></span>
+              </div>
+              <div class="macos-tabs" role="tablist" aria-label="Fix files and AI prompt">
+                <button type="button" role="tab" data-code-tab="llmsTxt" aria-selected="true" class="active">llms.txt</button>
+                <button type="button" role="tab" data-code-tab="robotsTxt" aria-selected="false">robots.txt</button>
+                <button type="button" role="tab" data-code-tab="jsonLd" aria-selected="false">JSON-LD</button>
+                <button type="button" role="tab" data-code-tab="aiPrompt" aria-selected="false" data-i18n="tabAiPrompt">AI 提示词</button>
+              </div>
+              <div class="macos-window-actions">
+                <button type="button" class="btn-mac copy-morph-btn" id="copy-fix-btn" data-i18n="copyBtn">复制代码</button>
+                <button type="button" class="btn-mac btn-mac-dl" id="download-fix-btn" data-i18n="downloadBtn">下载文件</button>
+              </div>
+            </div>
+            <pre class="code-viewer macos-code-body"><code id="fix-code-output"></code></pre>
+          </div>
+          <p class="field-hint fix-footnote" data-i18n="downloadFixNote">来自本次抓取；robots.txt 保留原有规则。下载后先人工核对再部署，llms.txt 并非 Google 收录要求。</p>
+        </section>
+
+        <section id="assistant" class="panel glass-surface assistant" aria-labelledby="assistant-heading">
+          <h2 id="assistant-heading" data-i18n="agentTitle">内置 Agent 智能对话区</h2>
+          <p class="section-sub" data-i18n="agentLead">无需 API Key 即可用本地确定性规则问答；填入 Otari / OpenAI / DeepSeek Key 后可启用下方官方规范多 Agent 深度优化。</p>
+
+          <div class="local-chat-box">
+            <div class="local-chat-head">
+              <h3 data-i18n="localChatHeading">免 Key 即刻体验（本地规则引擎）</h3>
+              <button type="button" class="btn-mini" id="local-chat-reset" data-i18n="localChatReset">清空对话</button>
+            </div>
+            <div class="prompt-row">
+              <button type="button" class="prompt-chip" data-local-prompt="promptTitleDesc" data-i18n="promptTitleDesc">帮我重写更适合谷歌 SEO 的标题和描述</button>
+              <button type="button" class="prompt-chip" data-local-prompt="promptLlms" data-i18n="promptLlms">帮我生成这个站的 llms.txt</button>
+              <button type="button" class="prompt-chip" data-local-prompt="promptCrawlers" data-i18n="promptCrawlers">哪些 AI 爬虫被拦截或受限了？</button>
+              <button type="button" class="prompt-chip" data-local-prompt="promptPriority" data-i18n="promptPriority">按优先级给我前 5 条修复清单</button>
+              <button type="button" class="prompt-chip" data-local-prompt="promptAgentic" data-i18n="promptAgentic">怎么让我的站符合 Agentic Web 规范？</button>
+            </div>
+            <div id="local-chat-log" class="local-chat-log" role="log" aria-live="polite"></div>
+            <form id="local-chat-form" class="local-chat-form">
+              <input id="local-chat-input" type="text" class="text-input" data-i18n-placeholder="localChatPlaceholder" placeholder="例如：帮我重写更适合谷歌 SEO 的标题和描述">
+              <button type="submit" class="btn-primary" data-i18n="localChatSend">发送</button>
+            </form>
+          </div>
+
+          <details id="official-runtime-details" class="official-runtime-drawer">
+            <summary class="official-runtime-summary">
+              <span class="official-runtime-summary-main">
+                <strong data-i18n="officialRuntimeHeading">官方规范多 Agent 运行时（BYOK 可选）</strong>
+                <span class="official-runtime-badge" data-i18n="officialRuntimeBadge">按需加载 · cognizant-ai-labs/agentic-web</span>
+              </span>
+              <span class="official-runtime-expand" data-i18n="officialRuntimeExpand">点击展开并加载</span>
+            </summary>
+            <div class="official-runtime-body">
+              <p class="assistant-note" data-i18n="officialRuntimeNote">基于 cognizant-ai-labs/agentic-web 官方 browser runtime（支持 Mozilla Otari / OpenAI / DeepSeek / OpenRouter）。你的对话和当前体检数据仅发送到你在下方设置中自选的模型接口；导出文件前会弹出浏览器确认框。</p>
+
+              <div class="provider-guide">
+                <div class="provider-guide-title" data-i18n="providerGuideTitle">API Key 快速配置参考（粘贴到下方 AI model settings）</div>
+                <div id="provider-guide-grid" class="provider-guide-grid"></div>
+              </div>
+
+              <p id="assistant-status" role="status" data-i18n="assistantIdleStatus">已启用延迟加载，展开后才会初始化官方多 Agent 运行时。</p>
+              <div id="agent-app">
+                <div data-ns-slot="header"></div>
+                <div class="assistant-panels">
+                  <div data-ns-slot="chat"></div>
+                  <div data-ns-slot="agents"></div>
+                </div>
+                <div data-ns-slot="settings"></div>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <span data-i18n="footerSpec">遵循 Worldwide Agentic Web MVP Profile 0.3</span>
+    <div class="container footer-spec-wrap">
+      <div class="footer-spec-pill glass-surface" aria-label="Open Agentic Web protocol status">
+        <span class="spec-pill-dot" aria-hidden="true"></span>
+        <span>Open Agentic Web MVP Profile 0.3</span>
+        <span class="eco-sep" aria-hidden="true">·</span>
+        <a href="./agent-manifest.json">agent-manifest.json</a>
+        <span class="eco-sep" aria-hidden="true">·</span>
+        <a href="./llms.txt">llms.txt</a>
+      </div>
       <span class="footer-links">
         <span data-i18n="footerFiles">公开规范文件：</span>
-        <a href="./agent-manifest.json">agent-manifest.json</a>
         <a href="./sitepulse_seo.network.json">sitepulse_seo.network.json</a>
         <a href="./links.json">links.json</a>
-        <a href="./llms.txt">llms.txt</a>
         <a href="./robots.txt">robots.txt</a>
       </span>
     </div>
     <div class="container footer-ecosystem" aria-label="Moonlight ecosystem">
-      <span>作者：晏柯（月光AI工作室）</span>
+      <span data-i18n="footerAuthor">作者：晏柯 · MoonLens SEO</span>
       <span class="eco-sep" aria-hidden="true">·</span>
       <a href="/about/">关于作者 / About</a>
       <span class="eco-sep" aria-hidden="true">·</span>

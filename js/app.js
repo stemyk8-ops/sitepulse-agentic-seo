@@ -35,6 +35,52 @@ const PROVIDER_PRESETS = [
   }
 ];
 
+const LIQUID_RING_C = 2 * Math.PI * 54;  // 339.29
+const ODO_CELL_H = 44;                   // Must match .odo-digit-cell height (36px bold font) in styles.css
+const LIQUID_SCAN_MS = 1180;
+const LIQUID_HOLD_MS = 500;
+const CROSSFADE_MS = 260;
+
+function extractDisplayHost(rawUrl) {
+  const raw = String(rawUrl || "").trim();
+  if (!raw) return "";
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    return u.hostname || raw;
+  } catch {
+    return raw.replace(/^https?:\/\//i, "").split("/")[0] || raw;
+  }
+}
+
+function computeRawBodyChars(rawHtml) {
+  const html = String(rawHtml || "");
+  if (!html) return 0;
+  const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+  const body = bodyMatch ? bodyMatch[1] : html;
+  const clean = body
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return [...clean].length;
+}
+
+function computeRingMetrics(report) {
+  const overall = Math.max(0, Math.min(100, Math.round(report?.overall || 0)));
+  const seo = Math.max(0, Math.min(100, Math.round(report?.scores?.seo || 0)));
+  const geo = Math.max(0, Math.min(100, Math.round(report?.scores?.geo || 0)));
+  const crawlers = report?.robots?.crawlers || [];
+  const totalBots = crawlers.length || 7;
+  const allowedCount = report?.robots?.present
+    ? crawlers.filter((c) => c.status === "allowed" || c.status === "default").length
+    : 0;
+  const crawlerPct = totalBots ? Math.round((allowedCount / totalBots) * 100) : 0;
+  return { overall, seo, geo, crawlerPct, allowedCount, totalBots };
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -97,8 +143,8 @@ class SitePulsePage {
     this.inputMode = "url";
     this.activeSampleId = "xylzy";
     this.activeFilter = "all";
-    this.activeFixTab = "headTags";
-    this.activeDownloadTab = "llmsTxt";
+    this.activeCodeTab = "llmsTxt";
+    this.userPickedCodeTab = false;
     this.hasAudited = false;
     this.isAuditing = false;
     this.pendingFocus = "";
@@ -106,12 +152,21 @@ class SitePulsePage {
     this.lastExport = null;
     this.report = null;
     this.fixes = null;
+    this.rawHtmlChars = 0;
     this.localMessages = [];
     this.fetchNotice = null;
     this.listenersBound = false;
+    this.scanRunId = 0;
+    this.scanState = {
+      active: false,
+      targetHost: "",
+      complete: false
+    };
+    this.copyTimers = new WeakMap();
 
     // Seed with real xylzy.top snapshot so even before DOM boot, site actions return grounded data.
     const seed = SAMPLES.xylzy;
+    this.rawHtmlChars = computeRawBodyChars(seed.html);
     this.report = analyzeSite(seed);
     this.fixes = generateFixBundle(this.report);
   }
@@ -189,6 +244,7 @@ class SitePulsePage {
     this.activeSampleId = sample.id;
     this.hasAudited = true;
     this.fetchNotice = null;
+    this.rawHtmlChars = computeRawBodyChars(sample.html);
     this.report = analyzeSite(sample);
     this.fixes = generateFixBundle(this.report);
     this.version += 1;
@@ -221,6 +277,7 @@ class SitePulsePage {
     this.activeSampleId = "custom";
     this.hasAudited = true;
     this.fetchNotice = null;
+    this.rawHtmlChars = computeRawBodyChars(html);
     this.report = analyzeSite(payload);
     this.fixes = generateFixBundle(this.report);
     this.version += 1;
@@ -238,10 +295,11 @@ class SitePulsePage {
     const focus = this.pendingFocus;
     this.pendingFocus = "";
     if (focus === "llms") {
-      this.activeDownloadTab = "llmsTxt";
-      this.renderDownloadFixes();
+      this.activeCodeTab = "llmsTxt";
+      this.userPickedCodeTab = true;
+      this.renderFixPack();
     }
-    const target = document.getElementById(focus === "crawler" ? "crawler-matrix-section" : "download-fixes-section");
+    const target = document.getElementById(focus === "crawler" ? "crawler-matrix-section" : "fixes-section");
     if (target && !target.hidden) target.scrollIntoView({ block: "start" });
   }
 
@@ -266,10 +324,7 @@ class SitePulsePage {
     if (!this.report) {
       return { ok: false, reason: "No audit report is available to export yet." };
     }
-    if (
-      typeof args.expectedVersion === "number" &&
-      args.expectedVersion !== this.version
-    ) {
+    if (typeof args.expectedVersion === "number" && args.expectedVersion !== this.version) {
       return {
         ok: false,
         field: "expectedVersion",
@@ -302,10 +357,7 @@ class SitePulsePage {
       downloaded,
       exportedAt: new Date().toISOString()
     };
-    return {
-      ok: true,
-      ...this.lastExport
-    };
+    return { ok: true, ...this.lastExport };
   }
 
   fillInputs(data) {
@@ -335,6 +387,9 @@ class SitePulsePage {
 
   setViewMode(mode) {
     this.viewMode = mode === "pro" ? "pro" : "beginner";
+    if (!this.userPickedCodeTab) {
+      this.activeCodeTab = this.viewMode === "beginner" ? "aiPrompt" : "llmsTxt";
+    }
     if (typeof document !== "undefined") {
       this.renderAll();
     }
@@ -343,110 +398,394 @@ class SitePulsePage {
   setInputMode(mode) {
     this.inputMode = mode === "html" ? "html" : "url";
     if (typeof document !== "undefined") {
-      this.renderInputMode();
+      if (this.inputMode === "html") {
+        const drawer = document.getElementById("manual-source-drawer");
+        if (drawer) drawer.open = true;
+      }
     }
   }
 
-  async fetchTextWithTimeout(url, timeoutMs = 6500) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { signal: ctrl.signal, credentials: "omit" });
-      if (!res.ok) return null;
-      return await res.text();
-    } finally {
-      clearTimeout(timer);
+  prefersReducedMotion() {
+    return typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  waitMs(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  nextFrame() {
+    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  }
+
+  shortGradeLabel(overall) {
+    if (overall >= 85) return this.t("gradeShortExcellent");
+    if (overall >= 70) return this.t("gradeShortGood");
+    if (overall >= 50) return this.t("gradeShortWarn");
+    return this.t("gradeShortPoor");
+  }
+
+  resetLiquidStageVisual(stage) {
+    if (!stage) return;
+    stage.classList.add("is-resetting");
+    stage.classList.remove("is-checked", "is-crossfading-out", "is-faded");
+    const arc = document.getElementById("liquid-ring-arc");
+    if (arc) arc.style.strokeDashoffset = LIQUID_RING_C.toFixed(2);
+
+    const hWrap = document.getElementById("odo-hundreds");
+    const tensTrack = document.getElementById("odo-tens-track");
+    const onesTrack = document.getElementById("odo-ones-track");
+    if (hWrap) hWrap.hidden = true;
+    if (tensTrack) tensTrack.style.transform = "translate3d(0, 0, 0)";
+    if (onesTrack) onesTrack.style.transform = "translate3d(0, 0, 0)";
+
+    const titleEl = document.getElementById("scan-stage-title");
+    if (titleEl) titleEl.textContent = this.t("scanStageTitle");
+
+    void stage.offsetWidth;
+    stage.classList.remove("is-resetting");
+  }
+
+  applyLiquidRingTarget(scoreValue, { pending = false } = {}) {
+    const score = Math.max(0, Math.min(100, Math.round(scoreValue || 0)));
+    const arc = document.getElementById("liquid-ring-arc");
+    if (arc) {
+      arc.style.strokeDashoffset = (LIQUID_RING_C * (1 - score / 100)).toFixed(2);
+    }
+    if (pending) return;
+
+    const hWrap = document.getElementById("odo-hundreds");
+    const tensTrack = document.getElementById("odo-tens-track");
+    const onesTrack = document.getElementById("odo-ones-track");
+    if (score >= 100) {
+      if (hWrap) hWrap.hidden = false;
+      if (tensTrack) tensTrack.style.transform = "translate3d(0, 0, 0)";
+      if (onesTrack) onesTrack.style.transform = `translate3d(0, -${10 * ODO_CELL_H}px, 0)`;
+    } else {
+      if (hWrap) hWrap.hidden = true;
+      const tens = Math.floor(score / 10);
+      const ones = score % 10;
+      if (tensTrack) tensTrack.style.transform = `translate3d(0, -${tens * ODO_CELL_H}px, 0)`;
+      if (onesTrack) onesTrack.style.transform = `translate3d(0, -${(10 + ones) * ODO_CELL_H}px, 0)`;
     }
   }
 
-  async runAuditFromUI() {
+  syncChromeVisibility({ showReport = false, showScan = false } = {}) {
+    const mainEl = document.getElementById("main-content");
+    const heroHeader = document.getElementById("hero-header");
+    const bento = document.getElementById("hero-bento-showcase");
+    const topnav = document.getElementById("report-topnav");
+    const landing = !showReport && !showScan;
+    if (mainEl) mainEl.classList.toggle("is-landing", landing);
+    if (heroHeader) heroHeader.hidden = !landing;
+    if (bento) bento.hidden = !landing;
+    if (topnav) topnav.hidden = !showReport;
+  }
+
+  async runScanStage(targetLabel, workFn) {
+    const runId = ++this.scanRunId;
     this.isAuditing = true;
+    this.scanState = {
+      active: true,
+      targetHost: extractDisplayHost(targetLabel),
+      complete: false
+    };
+
+    const btn = document.getElementById("run-audit-btn");
+    const manualBtn = document.getElementById("run-manual-audit-btn");
     const exportBtn = document.getElementById("export-score-card-btn");
     if (exportBtn) exportBtn.disabled = true;
-    const btn = document.getElementById("run-audit-btn");
     if (btn) {
       btn.disabled = true;
       btn.textContent = this.t("auditing");
     }
+    if (manualBtn) manualBtn.disabled = true;
+
     this.fetchNotice = null;
+    this.renderFetchNotice();
+
+    const stageEl = document.getElementById("scan-stage");
+    const reportArea = document.getElementById("audit-report-area");
+    const hostEl = document.getElementById("scan-target-host");
+    if (hostEl) hostEl.textContent = String(targetLabel || this.scanState.targetHost).trim();
+
+    // Immediately show liquid scan card in host and hide stale report without blank gap
+    this.syncChromeVisibility({ showReport: false, showScan: true });
+    if (reportArea) {
+      reportArea.hidden = true;
+      reportArea.classList.remove("is-crossfading-in", "is-shown");
+    }
+    if (stageEl) {
+      stageEl.hidden = false;
+      this.resetLiquidStageVisual(stageEl);
+    }
+
+    let settled = false;
+    let outcome = null;
+    const workPromise = Promise.resolve()
+      .then(workFn)
+      .then((res) => {
+        settled = true;
+        outcome = res;
+        return res;
+      })
+      .catch((err) => {
+        settled = true;
+        outcome = { ok: false, error: err };
+        return outcome;
+      });
 
     try {
-      const urlVal = (document.getElementById("url-input")?.value || "").trim();
-      const robotsManual = document.getElementById("robots-input")?.value || "";
-      const llmsManual = document.getElementById("llms-input")?.value || "";
-      const sitemapManual = document.getElementById("sitemap-input")?.value || "";
-      const manifestManual = document.getElementById("manifest-input")?.value || "";
+      await this.nextFrame();
+      if (runId !== this.scanRunId) return;
 
-      if (this.inputMode === "html") {
-        const htmlVal = document.getElementById("html-input")?.value || "";
-        const res = this.runHtmlAudit({
-          url: urlVal || "https://custom-site.example/",
+      if (!settled) {
+        this.applyLiquidRingTarget(16, { pending: true });
+        outcome = await workPromise;
+      }
+      if (runId !== this.scanRunId) return;
+
+      if (!outcome || !outcome.ok) {
+        this.scanState.active = false;
+        if (stageEl) stageEl.hidden = true;
+        if (outcome?.notice) {
+          this.fetchNotice = outcome.notice;
+          this.renderFetchNotice();
+        }
+        this.syncChromeVisibility({ showReport: this.hasAudited, showScan: false });
+        if (this.hasAudited && reportArea) {
+          reportArea.hidden = false;
+          reportArea.classList.add("is-shown");
+        }
+        return;
+      }
+
+      // Sweep liquid ring and 2-digit odometer directly to real score over 1.15s (never 100% -> drop back)
+      const finalScore = Math.max(0, Math.min(100, Math.round(outcome.report?.overall || 0)));
+      await this.nextFrame();
+      if (runId !== this.scanRunId) return;
+      this.applyLiquidRingTarget(finalScore, { pending: false });
+
+      await this.waitMs(LIQUID_SCAN_MS);
+      if (runId !== this.scanRunId) return;
+
+      // At 1.18s: fade/scale odometer out, draw Apple green checkmark (#30d158), update title to score + grade
+      this.scanState.complete = true;
+      const titleEl = document.getElementById("scan-stage-title");
+      if (titleEl) {
+        titleEl.textContent = this.t("scanDoneTitleTpl")
+          .replace("{score}", String(finalScore))
+          .replace("{grade}", this.shortGradeLabel(finalScore));
+      }
+      if (stageEl) stageEl.classList.add("is-checked");
+
+      await this.waitMs(LIQUID_HOLD_MS);
+      if (runId !== this.scanRunId) return;
+
+      // Apply report state & render full report underneath while scan card sits in overlapping crossfade
+      outcome.apply();
+      this.scanState.active = false;
+
+      if (stageEl) {
+        stageEl.classList.add("is-crossfading-out");
+      }
+
+      this.renderAll({ keepScanOverlay: true });
+
+      if (reportArea) {
+        reportArea.hidden = false;
+        reportArea.classList.remove("is-shown");
+        reportArea.classList.add("is-crossfading-in");
+      }
+
+      await this.nextFrame();
+      if (runId !== this.scanRunId) return;
+
+      if (stageEl) stageEl.classList.add("is-faded");
+      if (reportArea) reportArea.classList.add("is-shown");
+
+      await this.waitMs(CROSSFADE_MS + 20);
+      if (runId !== this.scanRunId) return;
+
+      if (stageEl) {
+        stageEl.hidden = true;
+        stageEl.classList.remove("is-crossfading-out", "is-faded", "is-checked");
+      }
+      if (reportArea) {
+        reportArea.classList.remove("is-crossfading-in");
+      }
+      this.focusEntryResult();
+    } finally {
+      if (runId === this.scanRunId) {
+        this.isAuditing = false;
+        this.pendingFocus = "";
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = this.t("runAudit");
+        }
+        if (manualBtn) manualBtn.disabled = false;
+        const exportBtnAfter = document.getElementById("export-score-card-btn");
+        if (exportBtnAfter) exportBtnAfter.disabled = !this.report;
+      }
+    }
+  }
+
+  async runSampleWithStage(sampleId) {
+    const sample = SAMPLES[sampleId];
+    if (!sample) return;
+    this.inputMode = "url";
+    const urlInput = document.getElementById("url-input");
+    if (urlInput) urlInput.value = sample.url;
+    this.activeSampleId = sample.id;
+    document.querySelectorAll("[data-sample-btn]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.sampleBtn === sample.id);
+    });
+
+    await this.runScanStage(sample.url, () => {
+      const report = analyzeSite(sample);
+      const fixes = generateFixBundle(report);
+      const rawChars = computeRawBodyChars(sample.html);
+      return {
+        ok: true,
+        report,
+        apply: () => {
+          this.activeSampleId = sample.id;
+          this.hasAudited = true;
+          this.fetchNotice = null;
+          this.rawHtmlChars = rawChars;
+          this.report = report;
+          this.fixes = fixes;
+          this.version += 1;
+          this.fillInputs(sample);
+        }
+      };
+    });
+  }
+
+  async requestAuditProxy(targetHref) {
+    const endpoints = [
+      `/api/audit-fetch?url=${encodeURIComponent(targetHref)}`,
+      `/api/fetch?url=${encodeURIComponent(targetHref)}`
+    ];
+    for (let i = 0; i < endpoints.length; i++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9500);
+      try {
+        const res = await fetch(endpoints[i], {
+          signal: ctrl.signal,
+          credentials: "same-origin"
+        });
+        if (res.status === 404 && i === 0) {
+          continue;
+        }
+        return res;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  }
+
+  async runAuditFromUI({ forceMode = null } = {}) {
+    const drawer = document.getElementById("manual-source-drawer");
+    const effectiveMode = forceMode || (drawer?.open && this.inputMode === "html" ? "html" : "url");
+    this.inputMode = effectiveMode;
+
+    const urlVal = (document.getElementById("url-input")?.value || "").trim();
+    const robotsManual = document.getElementById("robots-input")?.value || "";
+    const llmsManual = document.getElementById("llms-input")?.value || "";
+    const sitemapManual = document.getElementById("sitemap-input")?.value || "";
+    const manifestManual = document.getElementById("manifest-input")?.value || "";
+
+    if (effectiveMode === "html") {
+      const htmlVal = (document.getElementById("html-input")?.value || "").trim();
+      if (!htmlVal) {
+        this.fetchNotice = {
+          type: "warn",
+          text: this.lang === "zh"
+            ? "HTML 源码为空，请先粘贴完整网页 HTML 后再开始体检。"
+            : "HTML source is empty. Paste page HTML markup before running an audit."
+        };
+        this.renderFetchNotice();
+        document.getElementById("html-input")?.focus();
+        return;
+      }
+      const targetUrl = urlVal || "https://custom-site.example/";
+      await this.runScanStage(targetUrl, () => {
+        const payload = {
+          url: targetUrl,
           html: htmlVal,
           robotsTxt: robotsManual,
           llmsTxt: llmsManual,
           sitemapXml: sitemapManual,
           agentManifest: manifestManual
-        });
-        if (!res.ok) {
-          this.fetchNotice = { type: "warn", text: res.reason };
-          this.renderFetchNotice();
-        }
-        return;
-      }
-
-      // URL mode: normalize URL & fetch best-effort with graceful CORS handling.
-      let normalized = urlVal;
-      if (!normalized) normalized = "https://xylzy.top/";
-      if (!/^https?:\/\//i.test(normalized)) normalized = `https://${normalized}`;
-
-      let parsedUrl;
-      try {
-        parsedUrl = new URL(normalized);
-      } catch {
-        this.fetchNotice = {
-          type: "cors",
-          text: this.lang === "zh" ? "网址格式不正确，请输入完整网址或切换到 HTML 模式。" : "Invalid URL format. Enter a full URL or switch to HTML mode."
         };
-        this.renderFetchNotice();
-        return;
-      }
-
-      // URL mode: try same-origin /api/fetch proxy first (strictly same-origin, zero CORS issues).
-      let proxyResult = null;
-      let proxyUnavailable = false;
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 9500);
-        try {
-          const proxyRes = await fetch(`/api/fetch?url=${encodeURIComponent(parsedUrl.href)}`, {
-            signal: ctrl.signal,
-            credentials: "same-origin"
-          });
-          if (proxyRes.status === 429) {
-            this.fetchNotice = { type: "warn", text: this.t("proxyRateLimitNote") };
-            this.renderFetchNotice();
-            return;
+        const report = analyzeSite(payload);
+        const fixes = generateFixBundle(report);
+        const rawChars = computeRawBodyChars(htmlVal);
+        return {
+          ok: true,
+          report,
+          apply: () => {
+            this.activeSampleId = "custom";
+            this.hasAudited = true;
+            this.fetchNotice = null;
+            this.rawHtmlChars = rawChars;
+            this.report = report;
+            this.fixes = fixes;
+            this.version += 1;
+            this.fillInputs(payload);
           }
-          if (proxyRes.status === 400 || proxyRes.status === 403) {
-            const errBody = await proxyRes.json().catch(() => null);
-            this.fetchNotice = {
+        };
+      });
+      return;
+    }
+
+    let normalized = urlVal;
+    if (!normalized) normalized = "https://xylzy.top/";
+    if (!/^https?:\/\//i.test(normalized)) normalized = `https://${normalized}`;
+
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(normalized);
+    } catch {
+      this.fetchNotice = {
+        type: "cors",
+        text: this.lang === "zh" ? "网址格式不正确，请输入完整网址或展开手动粘贴源码。" : "Invalid URL format. Enter a full URL or expand manual paste mode."
+      };
+      this.renderFetchNotice();
+      return;
+    }
+
+    await this.runScanStage(parsedUrl.href, async () => {
+      let proxyResult = null;
+      try {
+        const proxyRes = await this.requestAuditProxy(parsedUrl.href);
+        if (!proxyRes) {
+          return { ok: false, notice: { type: "cors" } };
+        }
+        if (proxyRes.status === 429) {
+          return { ok: false, notice: { type: "warn", text: this.t("proxyRateLimitNote") } };
+        }
+        if (proxyRes.status === 400 || proxyRes.status === 403) {
+          const errBody = await proxyRes.json().catch(() => null);
+          return {
+            ok: false,
+            notice: {
               type: "warn",
               text: errBody?.error ? `${this.t("proxyBlockedNote")} (${errBody.error})` : this.t("proxyBlockedNote")
-            };
-            this.renderFetchNotice();
-            return;
-          }
-          const ct = proxyRes.headers.get("content-type") || "";
-          if (proxyRes.ok && ct.includes("application/json")) {
-            proxyResult = await proxyRes.json();
-          } else {
-            proxyUnavailable = true;
-          }
-        } finally {
-          clearTimeout(timer);
+            }
+          };
+        }
+        const ct = proxyRes.headers.get("content-type") || "";
+        if (proxyRes.ok && ct.includes("application/json")) {
+          proxyResult = await proxyRes.json();
+        } else {
+          return { ok: false, notice: { type: "cors" } };
         }
       } catch {
-        proxyUnavailable = true;
+        return { ok: false, notice: { type: "cors" } };
       }
 
       if (proxyResult && proxyResult.ok && proxyResult.html) {
@@ -454,44 +793,39 @@ class SitePulsePage {
         const llmsTxt = proxyResult.llmsTxt || llmsManual;
         const sitemapXml = proxyResult.sitemapXml || sitemapManual;
         const agentManifest = proxyResult.agentManifest || manifestManual;
-
-        this.runHtmlAudit({
+        const payload = {
           url: proxyResult.url || parsedUrl.href,
           html: proxyResult.html,
           robotsTxt,
           llmsTxt,
           sitemapXml,
           agentManifest
-        });
-
-        const foundCount = [robotsTxt, llmsTxt, sitemapXml, agentManifest].filter(Boolean).length;
-        this.fetchNotice = {
-          type: foundCount >= 3 ? "ok" : "warn",
-          text: foundCount >= 3 ? this.t("proxyOkNote") : this.t("proxyPartialNote")
         };
-        this.renderFetchNotice();
-        return;
+        const report = analyzeSite(payload);
+        const fixes = generateFixBundle(report);
+        const rawChars = computeRawBodyChars(proxyResult.html);
+        const foundCount = [robotsTxt, llmsTxt, sitemapXml, agentManifest].filter(Boolean).length;
+        return {
+          ok: true,
+          report,
+          apply: () => {
+            this.activeSampleId = "custom";
+            this.hasAudited = true;
+            this.rawHtmlChars = rawChars;
+            this.report = report;
+            this.fixes = fixes;
+            this.version += 1;
+            this.fillInputs(payload);
+            this.fetchNotice = {
+              type: foundCount >= 3 ? "ok" : "warn",
+              text: foundCount >= 3 ? this.t("proxyOkNote") : this.t("proxyPartialNote")
+            };
+          }
+        };
       }
 
-      // If /api/fetch is unavailable (pure static hosting), fall back gracefully to HTML paste guidance.
-      if (proxyUnavailable) {
-        this.fetchNotice = { type: "cors" };
-        this.renderFetchNotice();
-        return;
-      }
-
-      this.fetchNotice = { type: "cors" };
-      this.renderFetchNotice();
-    } finally {
-      this.isAuditing = false;
-      this.pendingFocus = "";
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = this.t("runAudit");
-      }
-      const exportBtnAfter = document.getElementById("export-score-card-btn");
-      if (exportBtnAfter) exportBtnAfter.disabled = !this.report;
-    }
+      return { ok: false, notice: { type: "cors" } };
+    });
   }
 
   async copyText(text, buttonEl) {
@@ -508,14 +842,57 @@ class SitePulsePage {
       ta.remove();
     }
     if (buttonEl) {
-      const prev = buttonEl.textContent;
+      const existingTimer = this.copyTimers.get(buttonEl);
+      if (existingTimer) clearTimeout(existingTimer);
+      if (!buttonEl.dataset.i18n && !buttonEl.dataset.copyOrigLabel) {
+        buttonEl.dataset.copyOrigLabel = buttonEl.textContent.trim();
+      }
+      buttonEl.classList.remove("copied");
+      void buttonEl.offsetWidth;
       buttonEl.textContent = this.t("copiedBtn");
       buttonEl.classList.add("copied");
-      setTimeout(() => {
-        buttonEl.textContent = prev;
+      const timer = setTimeout(() => {
         buttonEl.classList.remove("copied");
-      }, 1400);
+        if (buttonEl.dataset.i18n) {
+          buttonEl.textContent = this.t(buttonEl.dataset.i18n);
+        } else if (buttonEl.dataset.copyOrigLabel) {
+          buttonEl.textContent = buttonEl.dataset.copyOrigLabel;
+        }
+        this.copyTimers.delete(buttonEl);
+      }, 1800);
+      this.copyTimers.set(buttonEl, timer);
     }
+  }
+
+  getActiveCodePayload() {
+    if (!this.report || !this.fixes) return { content: "", filename: "fix.txt", mime: "text/plain;charset=utf-8" };
+    const dl = generateDownloadFiles(this.report);
+    if (this.activeCodeTab === "llmsTxt") {
+      return {
+        content: dl?.llmsTxt || this.fixes.llmsTxt || "",
+        filename: "llms.txt",
+        mime: "text/plain;charset=utf-8"
+      };
+    }
+    if (this.activeCodeTab === "robotsTxt") {
+      return {
+        content: dl?.robotsTxt || this.fixes.robotsTxt || "",
+        filename: "robots.txt",
+        mime: "text/plain;charset=utf-8"
+      };
+    }
+    if (this.activeCodeTab === "jsonLd") {
+      return {
+        content: this.fixes.jsonLd || dl?.jsonLd || "",
+        filename: "website-jsonld.html",
+        mime: "text/html;charset=utf-8"
+      };
+    }
+    return {
+      content: buildAiFixPrompt(this.report, this.fixes, this.lang),
+      filename: "moonlens-ai-fix-prompt.md",
+      mime: "text/markdown;charset=utf-8"
+    };
   }
 
   askLocalAgent(rawQuestion) {
@@ -531,63 +908,50 @@ class SitePulsePage {
     if (this.listenersBound) return;
     this.listenersBound = true;
 
-    // Language toggle
     document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
       btn.addEventListener("click", () => this.setLanguage(btn.dataset.langBtn, { persist: true }));
     });
 
-    // Beginner / Pro view mode toggle
     document.querySelectorAll("[data-view-btn]").forEach((btn) => {
       btn.addEventListener("click", () => this.setViewMode(btn.dataset.viewBtn));
     });
 
-    // Jump to AI fix prompt
     document.getElementById("jump-prompt-btn")?.addEventListener("click", () => {
-      const target = document.getElementById("ai-prompt-card");
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      this.activeCodeTab = "aiPrompt";
+      this.userPickedCodeTab = true;
+      this.renderFixPack();
+      const target = document.getElementById("fixes-section");
+      if (target) target.scrollIntoView({ behavior: this.prefersReducedMotion() ? "auto" : "smooth", block: "start" });
     });
 
-    // Copy AI coding assistant fix prompt
-    const bindPromptCopy = (id) => {
-      document.getElementById(id)?.addEventListener("click", (e) => {
-        if (!this.report || !this.fixes) return;
-        const prompt = buildAiFixPrompt(this.report, this.fixes, this.lang);
-        const btn = e.currentTarget;
-        void this.copyText(prompt, btn).then(() => {
-          btn.textContent = this.t("promptCopiedBtn");
-          setTimeout(() => {
-            btn.textContent = this.t("promptCopyBtn");
-            btn.classList.remove("copied");
-          }, 2000);
-        });
-      });
-    };
-    bindPromptCopy("copy-ai-prompt-btn");
-    bindPromptCopy("copy-ai-prompt-pro-btn");
-
-    // Mode switch
-    document.querySelectorAll("[data-mode-btn]").forEach((btn) => {
-      btn.addEventListener("click", () => this.setInputMode(btn.dataset.modeBtn));
+    document.getElementById("url-input")?.addEventListener("input", () => {
+      this.inputMode = "url";
+    });
+    document.getElementById("html-input")?.addEventListener("input", () => {
+      this.inputMode = "html";
     });
 
-    // Demo sample buttons
     document.querySelectorAll("[data-sample-btn]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        this.loadSample(btn.dataset.sampleBtn);
+        void this.runSampleWithStage(btn.dataset.sampleBtn);
       });
     });
 
-    // Run audit
-    document.getElementById("run-audit-btn")?.addEventListener("click", () => {
-      void this.runAuditFromUI();
+    document.getElementById("hero-audit-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void this.runAuditFromUI({ forceMode: "url" });
     });
+
+    document.getElementById("run-manual-audit-btn")?.addEventListener("click", () => {
+      void this.runAuditFromUI({ forceMode: "html" });
+    });
+
     document.getElementById("copy-share-link-btn")?.addEventListener("click", (e) => {
       if (!this.hasAudited || !this.report) return;
       const link = buildShareLink(window.location.href, this.report.url);
       if (link) void this.copyText(link, e.currentTarget);
     });
 
-    // Findings filter
     document.querySelectorAll("[data-filter-btn]").forEach((btn) => {
       btn.addEventListener("click", () => {
         this.activeFilter = btn.dataset.filterBtn;
@@ -595,37 +959,24 @@ class SitePulsePage {
       });
     });
 
-    // Fix pack tabs
-    document.querySelectorAll("[data-fix-tab]").forEach((btn) => {
+    document.querySelectorAll("[data-code-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        this.activeFixTab = btn.dataset.fixTab;
+        this.activeCodeTab = btn.dataset.codeTab;
+        this.userPickedCodeTab = true;
         this.renderFixPack();
       });
     });
 
-    document.querySelectorAll("[data-download-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        this.activeDownloadTab = btn.dataset.downloadTab;
-        this.renderDownloadFixes();
-      });
-    });
-    document.getElementById("copy-download-btn")?.addEventListener("click", (e) => {
-      const files = generateDownloadFiles(this.report);
-      if (files) void this.copyText(files[this.activeDownloadTab], e.currentTarget);
-    });
-    document.getElementById("download-fix-btn")?.addEventListener("click", () => {
-      const files = generateDownloadFiles(this.report);
-      if (!files) return;
-      const filenames = { llmsTxt: "llms.txt", robotsTxt: "robots.txt", jsonLd: "website-jsonld.html" };
-      downloadTextFile(filenames[this.activeDownloadTab], files[this.activeDownloadTab],
-        this.activeDownloadTab === "jsonLd" ? "text/html;charset=utf-8" : "text/plain;charset=utf-8");
+    document.getElementById("copy-fix-btn")?.addEventListener("click", (e) => {
+      const { content } = this.getActiveCodePayload();
+      if (content) void this.copyText(content, e.currentTarget);
     });
 
-    // Copy buttons
-    document.getElementById("copy-fix-btn")?.addEventListener("click", (e) => {
-      if (!this.fixes) return;
-      void this.copyText(this.fixes[this.activeFixTab] || "", e.currentTarget);
+    document.getElementById("download-fix-btn")?.addEventListener("click", () => {
+      const { content, filename, mime } = this.getActiveCodePayload();
+      if (content) downloadTextFile(filename, content, mime);
     });
+
     document.getElementById("copy-all-fixes-btn")?.addEventListener("click", (e) => {
       if (!this.fixes) return;
       const combined = [
@@ -636,11 +987,11 @@ class SitePulsePage {
       ].join("\n\n");
       void this.copyText(combined, e.currentTarget);
     });
+
     document.getElementById("export-md-btn")?.addEventListener("click", () => {
       this.exportMarkdownReport({});
     });
 
-    // Local agent quick prompts & input
     document.querySelectorAll("[data-local-prompt]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.localPrompt;
@@ -648,8 +999,7 @@ class SitePulsePage {
       });
     });
 
-    const localForm = document.getElementById("local-chat-form");
-    localForm?.addEventListener("submit", (e) => {
+    document.getElementById("local-chat-form")?.addEventListener("submit", (e) => {
       e.preventDefault();
       const input = document.getElementById("local-chat-input");
       if (!input) return;
@@ -665,13 +1015,24 @@ class SitePulsePage {
     });
   }
 
-  renderStaticText() {
+  renderStaticText({ keepScanOverlay = false } = {}) {
+    const runtimeOpen = Boolean(document.getElementById("official-runtime-details")?.open);
     document.querySelectorAll("[data-i18n]").forEach((el) => {
+      if (el.classList.contains("copied")) return;
+      if (el.id === "assistant-status" && runtimeOpen) return;
+      if (el.id === "scan-stage-title" && this.scanState.complete) return;
+      if (el.id === "run-audit-btn" && this.isAuditing) {
+        el.textContent = this.t("auditing");
+        return;
+      }
       const key = el.dataset.i18n;
       el.textContent = this.t(key);
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
       el.setAttribute("placeholder", this.t(el.dataset.i18nPlaceholder));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.setAttribute("title", this.t(el.dataset.i18nTitle));
     });
     document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
       btn.setAttribute("aria-pressed", String(btn.dataset.langBtn === this.lang));
@@ -685,9 +1046,16 @@ class SitePulsePage {
       btn.setAttribute("aria-pressed", String(active));
       btn.classList.toggle("active", active);
     });
+
     const isBeginner = this.viewMode === "beginner";
+    const showReport = this.hasAudited && !this.scanState.active;
+    this.syncChromeVisibility({ showReport, showScan: this.scanState.active || keepScanOverlay });
+    const reportArea = document.getElementById("audit-report-area");
+    if (reportArea && !keepScanOverlay) {
+      reportArea.hidden = !showReport;
+    }
     const banner = document.getElementById("beginner-banner");
-    if (banner) banner.hidden = !isBeginner;
+    if (banner) banner.hidden = !showReport || !isBeginner;
     const topWinsSection = document.getElementById("top-wins-section");
     if (topWinsSection) topWinsSection.hidden = !isBeginner;
     const crawlerSub = document.getElementById("crawler-lead-beginner");
@@ -696,26 +1064,9 @@ class SitePulsePage {
     if (findingsHeading) {
       findingsHeading.textContent = isBeginner ? this.t("findingsTitleBeginner") : this.t("findingsTitle");
     }
-    const promptCard = document.getElementById("ai-prompt-card");
-    if (promptCard) promptCard.hidden = !isBeginner;
-    const promptProDetails = document.getElementById("ai-prompt-pro-details");
-    if (promptProDetails) promptProDetails.hidden = isBeginner;
     document.querySelectorAll("[data-sample-btn]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.sampleBtn === this.activeSampleId);
+      btn.classList.toggle("active", this.hasAudited && btn.dataset.sampleBtn === this.activeSampleId);
     });
-  }
-
-  renderInputMode() {
-    const isUrl = this.inputMode === "url";
-    document.querySelectorAll("[data-mode-btn]").forEach((btn) => {
-      const active = btn.dataset.modeBtn === this.inputMode;
-      btn.setAttribute("aria-pressed", String(active));
-      btn.classList.toggle("active", active);
-    });
-    const urlPane = document.getElementById("mode-url-pane");
-    const htmlPane = document.getElementById("mode-html-pane");
-    if (urlPane) urlPane.hidden = !isUrl;
-    if (htmlPane) htmlPane.hidden = isUrl;
   }
 
   renderFetchNotice() {
@@ -731,7 +1082,7 @@ class SitePulsePage {
     if (this.fetchNotice.type === "cors") {
       box.innerHTML = `
         <strong>${escapeHtml(this.t("corsNoticeTitle"))}</strong>
-        <p>${escapeHtml(this.t("corsNoticeBody"))}</p>
+        <p>${escapeHtml(this.fetchNotice.text || this.t("corsNoticeBody"))}</p>
         <button type="button" class="btn-inline" id="cors-switch-btn">${escapeHtml(this.t("corsSwitchBtn"))}</button>
       `;
       document.getElementById("cors-switch-btn")?.addEventListener("click", () => {
@@ -741,7 +1092,16 @@ class SitePulsePage {
         document.getElementById("html-input")?.focus();
       });
     } else {
-      box.innerHTML = `<p>${escapeHtml(this.fetchNotice.text)}</p>`;
+      box.innerHTML = `
+        <p>${escapeHtml(this.fetchNotice.text)}</p>
+        ${this.fetchNotice.type === "warn" ? `<button type="button" class="btn-inline" id="warn-switch-btn">${escapeHtml(this.t("corsSwitchBtn"))}</button>` : ""}
+      `;
+      document.getElementById("warn-switch-btn")?.addEventListener("click", () => {
+        this.setInputMode("html");
+        this.fetchNotice = null;
+        this.renderFetchNotice();
+        document.getElementById("html-input")?.focus();
+      });
     }
   }
 
@@ -750,6 +1110,7 @@ class SitePulsePage {
     if (!container || !this.report) return;
     const shareBar = document.getElementById("share-report-bar");
     if (shareBar) shareBar.hidden = !this.hasAudited || !buildShareLink(window.location.href, this.report.url);
+
     const { overall, scores, counts, url } = this.report;
     const tone = overall >= 85 ? "pass" : overall >= 65 ? "warn" : "fail";
     const grade =
@@ -762,12 +1123,53 @@ class SitePulsePage {
             : this.t("gradePoor");
 
     const isBeginner = this.viewMode === "beginner";
+    const ringMetrics = computeRingMetrics(this.report);
+    const rawChars = this.rawHtmlChars || this.report.extracted?.htmlLength || 0;
+    const rawOk = rawChars >= 120;
+    const rawShort = (rawOk ? this.t("rawHtmlMetricOk") : this.t("rawHtmlMetricLow")).replace("{n}", String(rawChars));
+    const llmsMeta = this.report.hasLlmsTxt ? this.t("metaLlmsOk") : this.t("metaLlmsMiss");
+    const jsonLdCount = this.report.extracted?.jsonLdValidCount || 0;
+    const jsonLdMeta = jsonLdCount > 0
+      ? this.t("metaJsonLdOk").replace("{n}", String(jsonLdCount))
+      : this.t("metaJsonLdMiss");
+    const crawlerMeta = this.t("metaCrawlerAllow")
+      .replace("{a}", String(ringMetrics.allowedCount))
+      .replace("{t}", String(ringMetrics.totalBots));
+
     const dims = [
-      { key: "seo", label: isBeginner ? BEGINNER_DIMENSIONS.seo[this.lang] : this.t("dimSeo"), value: scores.seo, weight: "30%" },
-      { key: "geo", label: isBeginner ? BEGINNER_DIMENSIONS.geo[this.lang] : this.t("dimGeo"), value: scores.geo, weight: "30%" },
-      { key: "structured", label: isBeginner ? BEGINNER_DIMENSIONS.structured[this.lang] : this.t("dimStructured"), value: scores.structured, weight: "20%" },
-      { key: "agentic", label: isBeginner ? BEGINNER_DIMENSIONS.agentic[this.lang] : this.t("dimAgentic"), value: scores.agentic, weight: "20%" }
+      {
+        key: "seo",
+        label: isBeginner ? BEGINNER_DIMENSIONS.seo[this.lang] : this.t("dimSeo"),
+        value: scores.seo,
+        metaFull: `${this.t("rawHtmlLabel")}：${rawShort}`,
+        metaShort: rawShort
+      },
+      {
+        key: "geo",
+        label: isBeginner ? BEGINNER_DIMENSIONS.geo[this.lang] : this.t("dimGeo"),
+        value: scores.geo,
+        metaFull: llmsMeta,
+        metaShort: llmsMeta
+      },
+      {
+        key: "structured",
+        label: isBeginner ? BEGINNER_DIMENSIONS.structured[this.lang] : this.t("dimStructured"),
+        value: scores.structured,
+        metaFull: jsonLdMeta,
+        metaShort: jsonLdMeta
+      },
+      {
+        key: "agentic",
+        label: isBeginner ? BEGINNER_DIMENSIONS.agentic[this.lang] : this.t("dimAgentic"),
+        value: scores.agentic,
+        metaFull: crawlerMeta,
+        metaShort: crawlerMeta
+      }
     ];
+
+    const ringC = 2 * Math.PI * 46;
+    const ringOffset = (ringC * (1 - Math.max(0, Math.min(100, overall)) / 100)).toFixed(2);
+    const ringColor = tone === "pass" ? "#059669" : tone === "warn" ? "#d97706" : "#dc2626";
 
     container.innerHTML = `
       <div class="overall-panel">
@@ -785,22 +1187,32 @@ class SitePulsePage {
             <span id="score-card-status" class="score-card-status" role="status" aria-live="polite"></span>
           </div>
         </div>
-        <div class="score-ring tone-${tone}" aria-label="${overall} out of 100">
-          <span class="score-num">${overall}</span>
-          <span class="score-max">${escapeHtml(this.t("scoreOutOf"))}</span>
+        <div class="score-ring-static tone-${tone}" aria-label="${overall} out of 100">
+          <svg class="score-ring-svg" viewBox="0 0 112 112" width="112" height="112" aria-hidden="true">
+            <circle cx="56" cy="56" r="46" fill="none" stroke="rgba(15, 23, 42, 0.09)" stroke-width="8"/>
+            <circle cx="56" cy="56" r="46" fill="none" stroke="${ringColor}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${ringC.toFixed(2)}" stroke-dashoffset="${ringOffset}" transform="rotate(-90 56 56)"/>
+          </svg>
+          <div class="score-ring-inner">
+            <span class="score-num">${overall}</span>
+            <span class="score-max">${escapeHtml(this.t("scoreOutOf"))}</span>
+          </div>
         </div>
       </div>
       <div class="dim-grid">
         ${dims.map((d) => {
           const dTone = d.value >= 80 ? "pass" : d.value >= 55 ? "warn" : "fail";
+          const ratio = (Math.max(0, Math.min(100, d.value)) / 100).toFixed(4);
           return `
             <div class="dim-item">
               <div class="dim-head">
                 <span class="dim-name">${escapeHtml(d.label)}</span>
                 <span class="dim-score tone-${dTone}">${d.value}</span>
               </div>
-              <div class="bar-track"><div class="bar-fill tone-${dTone}" style="width:${d.value}%"></div></div>
-              <div class="dim-weight">${escapeHtml(d.weight)}</div>
+              <div class="bar-track"><div class="bar-fill tone-${dTone}" style="transform:scaleX(${ratio})"></div></div>
+              <div class="dim-meta">
+                <span class="dim-meta-full">${escapeHtml(d.metaFull)}</span>
+                <span class="dim-meta-short">${escapeHtml(d.metaShort)}</span>
+              </div>
             </div>
           `;
         }).join("")}
@@ -893,6 +1305,7 @@ class SitePulsePage {
       }
     } catch { /* Keep source URL as fallback */ }
     const countBadge = (label, count, max, long) => `<span class="preview-count ${long ? "count-long" : "count-ok"}">${escapeHtml(label)} ${count}/${max} · ${escapeHtml(this.t(long ? "previewCountLong" : "previewCountOk"))}</span>`;
+    const aiSparkSvg = `<svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>`;
     target.innerHTML = `
       <article class="preview-card preview-serp">
         <div class="preview-card-top"><div><h3>${escapeHtml(this.t("previewSerp"))}</h3><span class="preview-overline">${escapeHtml(this.t("previewSearchSource"))}</span></div>
@@ -913,7 +1326,7 @@ class SitePulsePage {
         </div>
       </article>
       <article class="preview-card preview-ai">
-        <div class="preview-card-top"><h3>${escapeHtml(this.t("previewAi"))}</h3><span class="ai-answer-badge">✦ ${escapeHtml(this.t("previewAiBadge"))}</span></div>
+        <div class="preview-card-top"><h3>${escapeHtml(this.t("previewAi"))}</h3><span class="ai-answer-badge">${aiSparkSvg}<span>${escapeHtml(this.t("previewAiBadge"))}</span></span></div>
         <p class="preview-quote">${fallback(p.excerpt, "previewNoExcerpt")}</p>
         <div class="ai-card-footer"><small>${escapeHtml(this.t("previewSchema"))}: ${p.schema.length ? escapeHtml(p.schema.join(", ")) : "—"}</small><span class="ai-source-pill"><span class="ai-source-index">[1]</span>${escapeHtml(domain)}</span></div>
       </article>`;
@@ -923,25 +1336,6 @@ class SitePulsePage {
       const warning = image.nextElementSibling;
       if (warning) warning.hidden = false;
     });
-  }
-
-  renderDownloadFixes() {
-    const section = document.getElementById("download-fixes-section");
-    const code = document.getElementById("download-fix-output");
-    if (!section || !code) return;
-    section.hidden = !this.hasAudited;
-    if (!this.hasAudited || !this.report) return;
-    const files = generateDownloadFiles(this.report);
-    const downloadBtn = document.getElementById("download-fix-btn");
-    const copyBtn = document.getElementById("copy-download-btn");
-    if (downloadBtn) downloadBtn.disabled = !files;
-    if (copyBtn) copyBtn.disabled = !files;
-    document.querySelectorAll("[data-download-tab]").forEach((btn) => {
-      const active = btn.dataset.downloadTab === this.activeDownloadTab;
-      btn.setAttribute("aria-selected", String(active));
-      btn.classList.toggle("active", active);
-    });
-    code.textContent = files?.[this.activeDownloadTab] || this.t("downloadInvalidUrl");
   }
 
   renderTopWins() {
@@ -1042,18 +1436,13 @@ class SitePulsePage {
   renderFixPack() {
     const code = document.getElementById("fix-code-output");
     if (!code || !this.fixes) return;
-    document.querySelectorAll("[data-fix-tab]").forEach((btn) => {
-      const active = btn.dataset.fixTab === this.activeFixTab;
+    document.querySelectorAll("[data-code-tab]").forEach((btn) => {
+      const active = btn.dataset.codeTab === this.activeCodeTab;
       btn.setAttribute("aria-selected", String(active));
       btn.classList.toggle("active", active);
     });
-    code.textContent = this.fixes[this.activeFixTab] || "";
-
-    const promptText = buildAiFixPrompt(this.report, this.fixes, this.lang);
-    const promptEl = document.getElementById("ai-prompt-output");
-    if (promptEl) promptEl.textContent = promptText;
-    const promptProEl = document.getElementById("ai-prompt-pro-output");
-    if (promptProEl) promptProEl.textContent = promptText;
+    const payload = this.getActiveCodePayload();
+    code.textContent = payload.content || "";
   }
 
   renderLocalChat() {
@@ -1080,8 +1469,8 @@ class SitePulsePage {
           <span class="muted">${escapeHtml(this.lang === "zh" ? p.noteZh : p.noteEn)}</span>
         </div>
         <div class="provider-actions">
-          <button type="button" class="btn-mini" data-copy-val="${escapeHtml(p.baseUrl)}">${escapeHtml(this.t("providerCopyUrl"))}</button>
-          <button type="button" class="btn-mini" data-copy-val="${escapeHtml(p.model)}">${escapeHtml(this.t("providerCopyModel"))}</button>
+          <button type="button" class="btn-mini copy-morph-btn" data-copy-val="${escapeHtml(p.baseUrl)}">${escapeHtml(this.t("providerCopyUrl"))}</button>
+          <button type="button" class="btn-mini copy-morph-btn" data-copy-val="${escapeHtml(p.model)}">${escapeHtml(this.t("providerCopyModel"))}</button>
         </div>
       </div>
     `).join("");
@@ -1093,9 +1482,8 @@ class SitePulsePage {
     });
   }
 
-  renderAll() {
-    this.renderStaticText();
-    this.renderInputMode();
+  renderAll(opts = {}) {
+    this.renderStaticText(opts);
     this.renderFetchNotice();
     this.renderScorecard();
     this.renderDisplayPreview();
@@ -1104,7 +1492,6 @@ class SitePulsePage {
     if (matrixSection) matrixSection.hidden = !this.hasAudited;
     this.renderCrawlers();
     this.renderFindings();
-    this.renderDownloadFixes();
     this.renderFixPack();
     this.renderLocalChat();
     this.renderProviderGuide();
@@ -1113,9 +1500,10 @@ class SitePulsePage {
   init() {
     if (typeof document === "undefined") return;
     this.lang = resolveInitialLanguage();
+    this.activeSampleId = "";
+    this.hasAudited = false;
     document.documentElement.lang = this.lang === "zh" ? "zh-CN" : "en";
     this.bindEvents();
-    this.fillInputs(SAMPLES.xylzy);
     this.renderAll();
     const sharedTarget = readSharedTarget(window.location.search);
     if (sharedTarget) {
@@ -1123,8 +1511,7 @@ class SitePulsePage {
       if (input) input.value = sharedTarget;
       const focus = new URLSearchParams(window.location.search).get("focus");
       this.pendingFocus = focus === "crawler" || focus === "llms" ? focus : "";
-      // The URL mode keeps the existing same-origin proxy and CORS fallback behavior.
-      void this.runAuditFromUI();
+      void this.runAuditFromUI({ forceMode: "url" });
     }
   }
 }
